@@ -390,6 +390,32 @@ describe('AlertCard', () => {
   });
 
   describe('Delay Reason Display', () => {
+    // v1.96: production cards showed the raw "WAREHOUSE_DELAY" code.
+    it.each([
+      ['WAREHOUSE_DELAY', 'Not shipped yet'],
+      ['STUCK_IN_TRANSIT', 'Stuck in transit'],
+      ['TRANSIT_DELAY', 'Stuck in transit'],
+      ['CARRIER_DELAY', 'Carrier reported a delay'],
+      ['EVENT_DELAY', 'Carrier reported a delay'],
+      ['ETA_EXCEEDED', 'Past its delivery date'],
+      ['DATE_DELAY', 'Past its delivery date'],
+    ])('shows %s to the merchant as "%s", never the raw code', (code, label) => {
+      render(
+        <AlertCard alert={{ ...baseAlert, delayReason: code }} onAction={mockOnAction} variant="active" />,
+      );
+
+      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.queryByText(code)).not.toBeInTheDocument();
+    });
+
+    it('turns an unknown code into words rather than showing it raw', () => {
+      render(
+        <AlertCard alert={{ ...baseAlert, delayReason: 'CUSTOMS_HOLD' }} onAction={mockOnAction} variant="active" />,
+      );
+
+      expect(screen.getByText('Customs hold')).toBeInTheDocument();
+    });
+
     it('should display delay reason when provided', () => {
       const alertWithReason = {
         ...baseAlert,

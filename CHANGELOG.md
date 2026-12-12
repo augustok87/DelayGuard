@@ -2,12 +2,25 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 12, 2026 (v1.95 — the merchant's warehouse email is written to the merchant)
+**Last Updated**: December 12, 2026 (v1.96 — alert cards say what happened in words; header counts follow resolve and dismiss)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.96 (2026-12-12): Two dashboard defects found by testing the live app
+
+A functional pass on delayguard-dev before going public found both:
+
+1. **Alert cards showed the raw reason code** ("16 days delay — WAREHOUSE_DELAY"). `delayReasonLabel` maps each internal code to plain words ("Not shipped yet", "Stuck in transit", "Carrier reported a delay", "Past its delivery date"), turns an unknown code into words, and leaves free-text carrier reasons as written.
+2. **Header counts went stale.** They come from `/api/analytics`, fetched once on mount, so resolving an alert left "5 Active" over a list of 4. The app now refetches them after resolve, dismiss and reopen.
+
+**RED first**: eight AlertCard tests failed showing the raw code; two RefactoredApp tests failed with one stats fetch instead of two. The existing free-text reason tests pass in both states and pin that carrier text is untouched.
+
+**Gate**: local CI, all 8 gates passed.
+
+---
 
 ### v1.95 (2026-12-12): The merchant's warehouse email was a customer email
 
