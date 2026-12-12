@@ -189,12 +189,42 @@ describe("ShopAuthService", () => {
         client_id: "test_api_key",
         client_secret: "test_api_secret",
         code: "auth-code-123",
+        expiring: "1",
       });
 
       expect(result).toEqual({
         accessToken: "shpat_new_token",
         scope: "read_orders,read_customers",
+        tokenSet: {
+          accessToken: "shpat_new_token",
+          refreshToken: null,
+          accessTokenExpiresAt: null,
+          refreshTokenExpiresAt: null,
+        },
       });
+    });
+
+    it("returns the expiring token's refresh token and expiry times", async() => {
+      const before = Date.now();
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: async() => ({
+          access_token: "shpat_expiring",
+          scope: "read_orders",
+          expires_in: 3600,
+          refresh_token: "shprt_first",
+          refresh_token_expires_in: 7776000,
+        }),
+      });
+
+      const { tokenSet } = await service.exchangeCodeForToken(
+        "test-shop.myshopify.com",
+        "auth-code-123",
+      );
+
+      expect(tokenSet.refreshToken).toBe("shprt_first");
+      expect(tokenSet.accessTokenExpiresAt?.getTime()).toBeGreaterThanOrEqual(before + 3600 * 1000);
+      expect(tokenSet.refreshTokenExpiresAt?.getTime()).toBeGreaterThanOrEqual(before + 7776000 * 1000);
     });
 
     it("throws on a non-OK response from Shopify", async() => {

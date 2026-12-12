@@ -24,6 +24,7 @@
 import { query } from "../database/connection";
 import { logger } from "../utils/logger";
 import { appConfig } from "../config/app-config";
+import { ShopTokenSet, tokenSetFromResponse } from "./access-token-service";
 
 export interface ShopMetadata {
   shopDomain: string;
@@ -55,6 +56,8 @@ export interface TokenExchangeResult {
   accessToken: string;
   /** Comma-separated scope string as granted by Shopify. */
   scope: string;
+  /** Persist with AccessTokenService.storeTokenSet. */
+  tokenSet: ShopTokenSet;
 }
 
 /**
@@ -68,10 +71,10 @@ const TOKEN_EXCHANGE_TIMEOUT_MS = 10_000;
 
 export class ShopAuthService {
   /**
-   * Exchange the OAuth authorization `code` for a permanent offline
-   * access token. NOTE (C5, post-launch deadline 2027-01-01): expiring
-   * offline tokens (`expiring=1` + refresh-token rotation) are mandatory
-   * for all public apps from Jan 1, 2027 — see LAUNCH_PLAN.md C5.
+   * Exchange the OAuth authorization `code` for an expiring offline access
+   * token (`expiring=1`), mandatory for public apps from 2027-01-01. Shopify
+   * answers with a one-hour token plus a rotating refresh token; the caller
+   * stores both via AccessTokenService.storeTokenSet.
    */
   async exchangeCodeForToken(
     shopDomain: string,
@@ -93,6 +96,7 @@ export class ShopAuthService {
             client_id: appConfig.shopify.apiKey,
             client_secret: appConfig.shopify.apiSecret,
             code,
+            expiring: "1",
           }),
           signal: controller.signal,
         },
@@ -107,12 +111,19 @@ export class ShopAuthService {
       const json = (await response.json()) as {
         access_token?: string;
         scope?: string;
+        expires_in?: number;
+        refresh_token?: string;
+        refresh_token_expires_in?: number;
       };
       if (!json.access_token) {
         throw new Error("OAuth token exchange returned no access_token");
       }
 
-      return { accessToken: json.access_token, scope: json.scope ?? "" };
+      return {
+        accessToken: json.access_token,
+        scope: json.scope ?? "",
+        tokenSet: tokenSetFromResponse(json, Date.now()),
+      };
     } catch (error) {
       const failure =
         error instanceof Error && error.name === "AbortError"

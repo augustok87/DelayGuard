@@ -23,9 +23,9 @@
  * Tiers (LAUNCH_PLAN decision D1): Free $0 / Pro $7 / Enterprise $25.
  */
 
-import { query } from "../database/connection";
 import { logger } from "../utils/logger";
 import { createGraphQLClient } from "./shopify-service";
+import { accessTokenService } from "./access-token-service";
 import type { BillingConfig, ShopifySubscriptionPlan } from "../types";
 
 export type PlanTier = "free" | "pro" | "enterprise";
@@ -122,22 +122,8 @@ export class BillingService {
    */
   async getCurrentPlan(shopDomain: string): Promise<PlanTier> {
     try {
-      const shopRows = await query<{ access_token: string }>(
-        "SELECT access_token FROM shops WHERE shop_domain = $1",
-        [shopDomain],
-      );
-
-      if (shopRows.length === 0 || !shopRows[0].access_token) {
-        logger.warn("Plan lookup: shop not found — failing closed to free", {
-          shop: shopDomain,
-        });
-        return "free";
-      }
-
-      const client = await createGraphQLClient(
-        shopDomain,
-        shopRows[0].access_token,
-      );
+      const accessToken = await accessTokenService.getValidAccessToken(shopDomain);
+      const client = await createGraphQLClient(shopDomain, accessToken);
       const response = await client.query<ActiveSubscriptionsResponse>(
         ACTIVE_SUBSCRIPTIONS_QUERY,
       );

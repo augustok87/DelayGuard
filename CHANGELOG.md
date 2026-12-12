@@ -9,6 +9,22 @@
 
 ## VERSION HISTORY
 
+### v1.91 (2026-12-12): Expiring offline access tokens (Shopify deadline 2027-01-01)
+
+Shopify's Dec. 11 notice names DelayGuard: public apps must use **expiring offline access tokens** by Jan. 1, 2027, then turn on "Admin API token expiry". An expiring token lives one hour and is renewed with a rotating 90-day refresh token.
+
+**One place hands out tokens now.** `AccessTokenService.getValidAccessToken(shop)` returns the stored token while it has more than five minutes left, refreshes it (`grant_type=refresh_token`) when it is close to expiry, and swaps a legacy non-expiring token once for an expiring pair by token exchange (`subject_token_type=…offline-access-token`, `expiring=1`). The swap needs no merchant, so every existing install migrates on its first Admin API call after deploy. A refused refresh token raises `ShopTokenRevokedError`, the one case only a re-install can fix.
+
+**Callers switched**: billing plan lookup, customer sync, and the order webhook's line-items fetch. The order upsert no longer reads or returns a token at all, and the line-items fetch obtains its token inside the existing best-effort block, so a token failure can never fail an order webhook. New installs request `expiring=1` in the code exchange, and the callback stores the full token set; storing always overwrites the refresh token, so a re-install never keeps a retired one. The session middleware's token is unused by any route and is left alone.
+
+**Schema**: `shops.refresh_token`, `access_token_expires_at`, `refresh_token_expires_at`, additive. ⚠️ **Run the migration in production before this deploys**: the install callback writes these columns.
+
+**RED first**: the token-service, code-exchange, install-callback, billing, customer-sync and order-webhook tests each failed against the old code for the reason named in their title.
+
+**Gate**: local CI, all 8 gates passed.
+
+---
+
 ### v1.89 (2026-09-24): The free tier's limit was documentation, and it was measuring the wrong thing
 
 `monthly_alert_limit: 50` appears in three config files and **no code anywhere counts an alert** — so the free plan is unlimited, and has been. Before a cap can be enforced honestly the number has to exist, and it turns out one number is not enough.
