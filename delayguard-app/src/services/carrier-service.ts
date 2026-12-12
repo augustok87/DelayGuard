@@ -7,6 +7,7 @@ import {
   ExternalServiceError,
 } from "../types";
 import { PingResult, PING_TIMEOUT_MS } from "./ping-result";
+import { claimTracker } from "./tracker-budget";
 
 /**
  * EasyPost carrier names keyed by the carrier codes DelayGuard stores on
@@ -66,11 +67,23 @@ interface EasyPostTrackingDetail {
   };
 }
 
+/** The daily cap on new EasyPost trackers is spent; see tracker-budget.ts. */
+export class TrackerBudgetExceededError extends Error {
+  constructor(trackingNumber: string) {
+    super(`Daily EasyPost tracker cap reached; not tracking ${trackingNumber} today`);
+    this.name = "TrackerBudgetExceededError";
+  }
+}
+
+type ClaimTracker = (trackingNumber: string, carrierCode: string) => Promise<boolean>;
+
 export class CarrierService implements ICarrierService {
   private client: AxiosInstance;
   private apiKey: string;
+  private readonly claim: ClaimTracker;
 
-  constructor(apiKey?: string) {
+  constructor(apiKey?: string, claim: ClaimTracker = claimTracker) {
+    this.claim = claim;
     this.apiKey = apiKey || process.env.EASYPOST_API_KEY || "";
 
     if (!this.apiKey) {
@@ -97,6 +110,10 @@ export class CarrierService implements ICarrierService {
         `🔍 Fetching tracking info for ${trackingNumber} via ${carrierCode}`,
       );
 
+      if (!(await this.claim(trackingNumber, carrierCode))) {
+        throw new TrackerBudgetExceededError(trackingNumber);
+      }
+
       const easyPostCarrier = EASYPOST_CARRIER_BY_CODE[carrierCode];
       const response = await this.client.post("/trackers", {
         tracker: {
@@ -122,6 +139,11 @@ export class CarrierService implements ICarrierService {
       logger.info(`✅ Tracking info retrieved: ${trackingInfo.status}`);
       return trackingInfo;
     } catch (error) {
+      if (error instanceof TrackerBudgetExceededError) {
+        logger.warn(error.message);
+        throw error;
+      }
+
       logger.error(
         `❌ Failed to get tracking info for ${trackingNumber}:`,
         error as Error,

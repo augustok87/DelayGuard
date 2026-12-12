@@ -173,7 +173,7 @@ router.get('/billing/plans', async(ctx) => {
   ctx.body = {
     success: true,
     plans: {
-      free: { name: 'Free Plan', price: 0, monthly_alert_limit: 50 },
+      free: { name: 'Free Plan', price: 0 },
       pro: { name: 'Pro Plan', price: 7, trial_days: 14 },
       enterprise: { name: 'Enterprise Plan', price: 25, trial_days: 14 },
     },

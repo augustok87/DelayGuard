@@ -1,7 +1,8 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import RefactoredApp from '../../../src/components/RefactoredApp';
 import * as hooks from '../../../src/hooks';
+import { fetchDashboardStats } from '../../../src/store/slices/appSlice';
 
 // Mock the layout components
 jest.mock('../../../src/components/layout/AppHeader', () => ({
@@ -325,6 +326,21 @@ describe('RefactoredApp', () => {
     expect(screen.getByText('Alerts Tab')).toBeInTheDocument();
     expect(screen.getByText('Resolve Alert')).toBeInTheDocument();
   });
+
+  // v1.96: the header counts came from one /api/analytics fetch on mount, so
+  // resolving an alert left "5 Active" on screen while the list showed 4.
+  it.each(['Resolve Alert', 'Dismiss Alert'])(
+    'refreshes the header counts after "%s"',
+    async(button) => {
+      (hooks.useTabs as jest.Mock).mockReturnValue({ ...mockUseTabs, selectedTab: 1 });
+      render(<RefactoredApp />);
+      expect(fetchDashboardStats).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(screen.getByText(button));
+
+      await waitFor(() => expect(fetchDashboardStats).toHaveBeenCalledTimes(2));
+    },
+  );
 
   it('should handle order actions', () => {
     // Mock orders tab selection

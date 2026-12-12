@@ -493,7 +493,7 @@ describe('processNotification — merchant-vs-customer routing (Launch WS-E task
     const [recipient, orderInfo, delayDetails, options] =
       emailSendMock.mock.calls[0];
     expect(recipient).toBe('mary@merchant-store.test');
-    expect(options).toEqual({ recipientName: 'Mary Merchant' });
+    expect(options).toEqual({ recipientName: 'Mary Merchant', audience: 'merchant' });
     // orderInfo still describes the customer's order, field by field
     expect(orderInfo).toEqual(
       expect.objectContaining({
@@ -541,6 +541,7 @@ describe('processNotification — merchant-vs-customer routing (Launch WS-E task
     );
     expect(emailSendMock.mock.calls[0][3]).toEqual({
       recipientName: 'Row Merchant',
+      audience: 'merchant',
     });
   });
 

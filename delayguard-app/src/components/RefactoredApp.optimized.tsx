@@ -114,8 +114,11 @@ export function RefactoredAppOptimized() {
       } else if (action === "reopen") {
         await reopenAlert(alertId);
       }
+      // The header counts come from /api/analytics, fetched on mount; refetch
+      // so they match the alert list after a status change (v1.96).
+      dispatch(fetchDashboardStats());
     },
-    [resolveAlert, dismissAlert, reopenAlert],
+    [resolveAlert, dismissAlert, reopenAlert, dispatch],
   );
 
   const handleOrderAction = useCallback(

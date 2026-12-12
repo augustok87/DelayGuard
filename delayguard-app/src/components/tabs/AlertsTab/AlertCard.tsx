@@ -32,6 +32,7 @@ import { InfoTooltip } from '../../ui/InfoTooltip'; // Phase A: UX clarity
 import { DelayAlert, PersistedTrackingEvent } from '../../../types';
 import { formatOrderNumber } from '../../../utils/order-number';
 import styles from './AlertCard.module.css';
+import { delayReasonLabel } from '../../../utils/delay-reason-label';
 
 interface AlertCardProps {
   alert: DelayAlert;
@@ -137,7 +138,7 @@ export function AlertCard({ alert, onAction, variant }: AlertCardProps) {
         {alert.delayReason && (
           <>
             <span className={styles.delaySeparator}>—</span>
-            <span className={styles.reasonInline}>{alert.delayReason}</span>
+            <span className={styles.reasonInline}>{delayReasonLabel(alert.delayReason)}</span>
           </>
         )}
       </div>

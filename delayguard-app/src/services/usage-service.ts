@@ -1,9 +1,9 @@
 /**
  * Per-shop usage measurement.
  *
- * The free plan declares `monthly_alert_limit: 50` in three config files and no
- * code counts anything, so the limit is documentation rather than a mechanism.
- * This service supplies the measurement a cap would need — and deliberately
+ * The free plan once advertised a 50-alert monthly limit that no code enforced;
+ * v1.93 removed the claim. This service supplies the measurement a future cap
+ * would need — and deliberately
  * stops there. Enforcement is not wired anywhere: blocking a free merchant when
  * there is no paid plan to upgrade to would break the app and earn nothing.
  *

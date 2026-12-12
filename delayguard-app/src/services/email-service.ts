@@ -103,6 +103,65 @@ export interface SendDelayEmailOptions {
    * (warehouse delays) pass the merchant's name instead (WS-E, task E3).
    */
   recipientName?: string;
+  /**
+   * "merchant" sends the merchant-facing warehouse email, written in code;
+   * anything else uses the customer SendGrid template.
+   */
+  audience?: "customer" | "merchant";
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function adminOrderUrl(shopDomain: string, shopifyOrderId: string): string {
+  const storeHandle = shopDomain.replace(/\.myshopify\.com$/i, "");
+  return `https://admin.shopify.com/store/${encodeURIComponent(storeHandle)}/orders/${encodeURIComponent(shopifyOrderId)}`;
+}
+
+/**
+ * The warehouse-delay email, written to the merchant (v1.95). It used to go
+ * through the customer template, which read like a note to a shopper and
+ * showed the raw "WAREHOUSE_DELAY" code. Built in code because changing the
+ * SendGrid template needs a Full-Access key the app does not hold.
+ */
+export function buildMerchantWarehouseEmail(
+  orderInfo: OrderInfo,
+  delayDetails: DelayDetails,
+  recipientName: string,
+): { subject: string; text: string; html: string } {
+  const order = `#${formatOrderNumber(orderInfo.orderNumber)}`;
+  const days = `${delayDetails.delayDays} ${delayDetails.delayDays === 1 ? "day" : "days"}`;
+  const link = adminOrderUrl(orderInfo.shopDomain, orderInfo.id);
+  const customer = orderInfo.customerName?.trim() || "your customer";
+
+  const subject = `Order ${order} hasn't shipped after ${days}`;
+  const lines = [
+    `Hi ${recipientName},`,
+    `Order ${order} from ${customer} has been waiting to ship for ${days}.`,
+    "Your customer hasn't been told about this. Shipping it, or sending them a quick update, can save you a \"where's my order?\" email.",
+    `Open the order in Shopify: ${link}`,
+    "DelayGuard",
+    "You get this because warehouse delay alerts are on in DelayGuard.",
+  ];
+  const text = lines.join("\n\n");
+
+  const p = (body: string): string => `<p>${body}</p>`;
+  const html = [
+    p(`Hi ${escapeHtml(recipientName)},`),
+    p(`Order <strong>${escapeHtml(order)}</strong> from ${escapeHtml(customer)} has been waiting to ship for <strong>${escapeHtml(days)}</strong>.`),
+    p("Your customer hasn&#39;t been told about this. Shipping it, or sending them a quick update, can save you a &quot;where&#39;s my order?&quot; email."),
+    p(`<a href="${escapeHtml(link)}">Open order ${escapeHtml(order)} in Shopify</a>`),
+    p("DelayGuard"),
+    `<p style="color:#6b7280;font-size:12px">You get this because warehouse delay alerts are on in DelayGuard.</p>`,
+  ].join("\n");
+
+  return { subject, text, html };
 }
 
 export class EmailService {
@@ -119,6 +178,20 @@ export class EmailService {
     delayDetails: DelayDetails,
     options?: SendDelayEmailOptions,
   ): Promise<void> {
+    if (options?.audience === "merchant") {
+      const merchantEmail = buildMerchantWarehouseEmail(
+        orderInfo,
+        delayDetails,
+        options.recipientName ?? "there",
+      );
+      await this.sendWithTimeout({
+        to: email,
+        from: resolveFromAddress(),
+        ...merchantEmail,
+      });
+      return;
+    }
+
     const msg = {
       to: email,
       from: resolveFromAddress(),
@@ -139,6 +212,12 @@ export class EmailService {
       },
     };
 
+    await this.sendWithTimeout(msg);
+  }
+
+  private async sendWithTimeout(
+    msg: Parameters<typeof sgMail.send>[0],
+  ): Promise<void> {
     let timeoutHandle: NodeJS.Timeout | undefined;
 
     try {

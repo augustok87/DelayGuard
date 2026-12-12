@@ -2,12 +2,53 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 12, 2026 (v1.92 — a daily sweep migrates idle shops' tokens and keeps refresh tokens alive)
+**Last Updated**: December 12, 2026 (v1.96 — alert cards say what happened in words; header counts follow resolve and dismiss)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.96 (2026-12-12): Two dashboard defects found by testing the live app
+
+A functional pass on delayguard-dev before going public found both:
+
+1. **Alert cards showed the raw reason code** ("16 days delay — WAREHOUSE_DELAY"). `delayReasonLabel` maps each internal code to plain words ("Not shipped yet", "Stuck in transit", "Carrier reported a delay", "Past its delivery date"), turns an unknown code into words, and leaves free-text carrier reasons as written.
+2. **Header counts went stale.** They come from `/api/analytics`, fetched once on mount, so resolving an alert left "5 Active" over a list of 4. The app now refetches them after resolve, dismiss and reopen.
+
+**RED first**: eight AlertCard tests failed showing the raw code; two RefactoredApp tests failed with one stats fetch instead of two. The existing free-text reason tests pass in both states and pin that carrier text is untouched.
+
+**Gate**: local CI, all 8 gates passed.
+
+---
+
+### v1.95 (2026-12-12): The merchant's warehouse email was a customer email
+
+Warehouse delays go to the merchant, but used the customer SendGrid template with only the greeting swapped, so it read like a note to a shopper and showed the raw `WAREHOUSE_DELAY` code. Merchant alerts now get an email built in code (`buildMerchantWarehouseEmail`): subject "Order #1003 hasn't shipped after 2 days", who ordered, how long it has waited, and a link to the order in the Shopify admin. Names are HTML-escaped. Customer alerts keep the template. Built in code because a new template needs a Full-Access SendGrid key. The processor passes `audience: 'merchant'`, the shape `sendDelaySMS` already uses.
+
+**RED first**: four rendering tests failed against the template path (template used, raw code shown, no admin link, unescaped names); two routing tests failed with no `audience` passed. "Customer alerts keep the template" passes in both states and is kept to pin that half.
+
+**Gate**: local CI, all 8 gates passed.
+
+---
+
+### v1.94 (2026-12-12): Cap new EasyPost trackers at 50 a day
+
+EasyPost bills each unique tracker ($0.02, $0.03 USPS) and the wallet auto-refills, so nothing bounded tracking spend. `claimTracker` records each paid tracker in a new `easypost_trackers` table. A code paid for in the last 85 days always passes, since EasyPost does not re-bill a repeat within three months; a new code passes only while today's UTC count is under 50. `CarrierService` checks before `POST /trackers` and throws `TrackerBudgetExceededError` past the cap; callers already fall back to Shopify's `shipment_status`. ⚠️ **Create the table in production before this deploys.**
+
+**RED first**: three pg-mem tests failed against an allow-everything budget (no cap, stale code not counted as new, EasyPost still called). Two pass in both states and are kept, commented, to pin that the cap never blocks a free repeat and resets daily.
+
+**Gate**: local CI, all 8 gates passed.
+
+---
+
+### v1.93 (2026-12-12): Stop advertising a 50-alert cap nothing enforces
+
+The free plan and `/billing/plans` promised "50 delay alerts per month"; no code counts alerts (BUSINESS_OVERVIEW §4.5). Removed from the plan config, its dev-server mirror and the README. The App Store listing already said only "Free". `legal/terms-of-service.md` still mentions the cap and is left for a human-reviewed change.
+
+**Gate**: local CI, all 8 gates passed.
+
+---
 
 ### v1.92 (2026-12-12): Idle shops never swapped their token
 

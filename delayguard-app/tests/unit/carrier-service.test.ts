@@ -41,7 +41,8 @@ describe('CarrierService (EasyPost)', () => {
     mockedAxios.create.mockReturnValue(mockAxiosInstance);
     mockedAxios.isAxiosError = jest.fn().mockReturnValue(false);
 
-    carrierService = new CarrierService('EZTK_test_key');
+    // The daily tracker cap has its own pg-mem suite (tracker-budget.test.ts).
+    carrierService = new CarrierService('EZTK_test_key', async() => true);
     jest.clearAllMocks();
   });
 
