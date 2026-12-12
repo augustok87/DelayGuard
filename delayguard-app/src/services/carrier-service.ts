@@ -8,6 +8,7 @@ import {
 } from "../types";
 import { PingResult, PING_TIMEOUT_MS } from "./ping-result";
 import { claimTracker } from "./tracker-budget";
+import { carrierTrackingAllowed } from "./carrier-access";
 
 /**
  * EasyPost carrier names keyed by the carrier codes DelayGuard stores on
@@ -75,14 +76,30 @@ export class TrackerBudgetExceededError extends Error {
   }
 }
 
-type ClaimTracker = (trackingNumber: string, carrierCode: string) => Promise<boolean>;
+type ClaimTracker = (
+  trackingNumber: string,
+  carrierCode: string,
+  shopDomain?: string,
+) => Promise<boolean>;
+
+/**
+ * Default budget: carrier tracking is Pro-only (carrier-access.ts), then the
+ * global daily cap and Pro's per-shop monthly cap (tracker-budget.ts). With no
+ * shop known, no tracker is created.
+ */
+const planAndBudgetClaim: ClaimTracker = async(trackingNumber, carrierCode, shopDomain) => {
+  if (!shopDomain || !(await carrierTrackingAllowed(shopDomain))) {
+    return false;
+  }
+  return claimTracker(trackingNumber, carrierCode, { shopDomain });
+};
 
 export class CarrierService implements ICarrierService {
   private client: AxiosInstance;
   private apiKey: string;
   private readonly claim: ClaimTracker;
 
-  constructor(apiKey?: string, claim: ClaimTracker = claimTracker) {
+  constructor(apiKey?: string, claim: ClaimTracker = planAndBudgetClaim) {
     this.claim = claim;
     this.apiKey = apiKey || process.env.EASYPOST_API_KEY || "";
 
@@ -104,13 +121,14 @@ export class CarrierService implements ICarrierService {
   async getTrackingInfo(
     trackingNumber: string,
     carrierCode: string,
+    shopDomain?: string,
   ): Promise<TrackingInfo> {
     try {
       logger.info(
         `🔍 Fetching tracking info for ${trackingNumber} via ${carrierCode}`,
       );
 
-      if (!(await this.claim(trackingNumber, carrierCode))) {
+      if (!(await this.claim(trackingNumber, carrierCode, shopDomain))) {
         throw new TrackerBudgetExceededError(trackingNumber);
       }
 

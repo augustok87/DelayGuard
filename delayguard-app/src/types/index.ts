@@ -278,6 +278,7 @@ export interface CarrierService {
   getTrackingInfo(
     trackingNumber: string,
     carrierCode: string,
+    shopDomain?: string,
   ): Promise<TrackingInfo>;
   validateTrackingNumber(
     trackingNumber: string,

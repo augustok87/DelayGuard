@@ -125,6 +125,7 @@ export async function processTrackingRefresh(): Promise<TrackingRefreshStats> {
         const trackingInfo = await carrierService.getTrackingInfo(
           order.tracking_number,
           order.carrier_code,
+          order.shop_domain,
         );
 
         if (trackingInfo.events && trackingInfo.events.length > 0) {

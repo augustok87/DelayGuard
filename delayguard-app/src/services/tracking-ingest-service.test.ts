@@ -83,9 +83,11 @@ describe("TrackingIngestService", () => {
     it("calls ShipEngine with the tracking number and carrier code", async() => {
       await service.ingestTracking(ORDER_ID, TRACKING_NUMBER, CARRIER_CODE);
 
+      // No shop given: the carrier budget refuses it (Pro-only, v1.97).
       expect(getTrackingInfoMock).toHaveBeenCalledWith(
         TRACKING_NUMBER,
         CARRIER_CODE,
+        undefined,
       );
     });
 
