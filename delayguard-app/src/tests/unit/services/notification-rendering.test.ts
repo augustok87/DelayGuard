@@ -139,3 +139,79 @@ describe('SMSService body — §6 R18 (same defects, second channel)', () => {
     expect(merchantBody).not.toMatch(/Track:\s*$/);
   });
 });
+
+/**
+ * v1.95: the warehouse-delay email goes to the MERCHANT, but used the
+ * customer template — it read like a note to a shopper and showed the raw
+ * "WAREHOUSE_DELAY" code. Merchant alerts are now written for the merchant.
+ */
+describe('EmailService merchant warehouse email (v1.95)', () => {
+  const originalEnv = { ...process.env };
+
+  beforeEach(() => {
+    sgSend.mockClear();
+    process.env.SENDGRID_DELAY_TEMPLATE_ID = 'd-test';
+    process.env.SENDGRID_FROM_EMAIL = 'noreply@delayguardapp.com';
+  });
+
+  afterAll(() => {
+    process.env = originalEnv;
+  });
+
+  interface SentMessage {
+    to: string;
+    templateId?: string;
+    subject?: string;
+    html?: string;
+    text?: string;
+  }
+
+  async function sendMerchant(order: OrderInfo = realOrder()): Promise<SentMessage> {
+    await new EmailService('SG.test').sendDelayEmail('mary@merchant.test', order, sparseDelay(), {
+      recipientName: 'Mary',
+      audience: 'merchant',
+    });
+    return sgSend.mock.calls[0][0] as SentMessage;
+  }
+
+  it('is written to the merchant, not through the customer template', async() => {
+    const msg = await sendMerchant();
+
+    expect(msg.to).toBe('mary@merchant.test');
+    expect(msg.templateId).toBeUndefined();
+    expect(msg.subject).toBe("Order #DG1001 hasn't shipped after 23 days");
+    expect(msg.text).toContain('Hi Mary,');
+    expect(msg.text).toContain('Ada Lovelace');
+  });
+
+  it('never shows an internal reason code', async() => {
+    const msg = await sendMerchant();
+
+    for (const body of [msg.subject, msg.html, msg.text]) {
+      expect(body).not.toContain('WAREHOUSE_DELAY');
+      expect(body).not.toMatch(/[A-Z]+_[A-Z]+/);
+    }
+  });
+
+  it('links to the order in the Shopify admin', async() => {
+    const msg = await sendMerchant();
+    const link = 'https://admin.shopify.com/store/delayguard-dev/orders/9900112233';
+
+    expect(msg.html).toContain(`href="${link}"`);
+    expect(msg.text).toContain(link);
+  });
+
+  it('escapes names so a customer name cannot inject HTML', async() => {
+    const msg = await sendMerchant(realOrder({ customerName: '<b>Eve</b>' }));
+
+    expect(msg.html).not.toContain('<b>Eve</b>');
+    expect(msg.html).toContain('&lt;b&gt;Eve&lt;/b&gt;');
+  });
+
+  // Passes before and after: pins that customer alerts keep the template.
+  it('leaves customer alerts on the SendGrid template', async() => {
+    await new EmailService('SG.test').sendDelayEmail('ada@example.com', realOrder(), sparseDelay());
+
+    expect((sgSend.mock.calls[0][0] as SentMessage).templateId).toBe('d-test');
+  });
+});

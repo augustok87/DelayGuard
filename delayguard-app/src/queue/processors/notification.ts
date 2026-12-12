@@ -260,6 +260,7 @@ export async function processNotification(job: Job<NotificationJobData>): Promis
         dispatchOnce('email', alertId, orderId, () =>
           emailService.sendDelayEmail(recipientEmail, orderInfo, delayDetails, {
             recipientName,
+            ...(recipientType === 'merchant' ? { audience: 'merchant' as const } : {}),
           }),
         ),
       );
