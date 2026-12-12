@@ -81,7 +81,7 @@
 DelayGuard is an intelligent Shopify app that monitors your orders in real-time, detects shipping delays before your customers complain, and automatically sends professional notifications to keep them informed. Built with enterprise-grade architecture and world-class engineering practices.
 
 ### Business Model
-- **Free Tier**: 50 delay alerts per month
+- **Free Tier**: email delay alerts, no monthly cap yet
 - **Pro Plan**: $7/month (unlimited alerts)
 - **Enterprise Plan**: $25/month (white-label, API access)
 - **Target Market**: Small-medium merchants ($10K-$1M annual revenue)

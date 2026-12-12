@@ -75,7 +75,14 @@ describe('BillingService (plan gate)', () => {
       const plan = billingService.getPlanConfig('free');
       expect(plan.name).toBe('Free Plan');
       expect(plan.price).toBe(0);
-      expect(plan.monthly_alert_limit).toBe(50);
+    });
+
+    it('promises no alert limit the code does not enforce', () => {
+      // Nothing counts alerts (BUSINESS_OVERVIEW §4.5); the free plan must
+      // not advertise a cap until something enforces one.
+      const plan = billingService.getPlanConfig('free');
+      expect(plan.monthly_alert_limit).toBeUndefined();
+      expect(plan.features.join(' ')).not.toMatch(/alerts? per month/i);
     });
 
     it('returns the pro plan configuration at $7', () => {

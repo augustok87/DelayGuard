@@ -66,12 +66,10 @@ export class BillingService {
         price: 0,
         trial_days: 0,
         features: [
-          "50 delay alerts per month",
           "Email notifications",
           "Basic analytics",
           "Email support",
         ],
-        monthly_alert_limit: 50,
       },
       pro: {
         name: "Pro Plan",
