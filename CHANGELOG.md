@@ -2,12 +2,24 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 12, 2026 (v1.91 — expiring offline access tokens, ahead of Shopify's Jan. 1, 2027 deadline)
+**Last Updated**: December 12, 2026 (v1.92 — a daily sweep migrates idle shops' tokens and keeps refresh tokens alive)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.92 (2026-12-12): Idle shops never swapped their token
+
+v1.91 swaps a shop's legacy token the first time something asks for one. After it deployed, production showed the gap: `delayguard-dev` swapped on its first order webhook, while `delayguard-demo` and `parulkhullar` still held legacy tokens, because nothing they do asks for a token. Opening the app does not (only SMS settings, test alerts, order webhooks and customer sync do). Turning on "Admin API token expiry" in that state blocks those shops for good. A second, slower version of the same gap: a migrated shop that stays idle for 90 days loses its refresh token.
+
+**Fix**: `processTokenKeepAliveSweep` asks `getValidAccessToken` once for every installed shop, legacy shops first, inside a 15s budget, so one shop's failure never stops the rest. Because an access token lives an hour, a daily ask always refreshes, which also rotates the 90-day refresh token. Exposed at `/api/cron/token-keepalive`, scheduled by a Vercel daily cron (09:00 UTC): allowed on Hobby, and independent of the GitHub workflow that GitHub disables after 60 quiet days.
+
+**RED first**: the five sweep tests run on pg-mem with the production schema and the real token service; four failed against a do-nothing stub (no swap, no rotation, no carry-on past a failing shop, legacy not first). "Leaves uninstalled shops alone" passes in both states and is kept to catch an over-reaching sweep. The four route tests failed with 404 before the route existed.
+
+**Gate**: local CI, all 8 gates passed.
+
+---
 
 ### v1.91 (2026-12-12): Expiring offline access tokens (Shopify deadline 2027-01-01)
 

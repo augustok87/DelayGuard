@@ -8,6 +8,7 @@
  *   GET|POST /api/cron/delay-check            → DB-driven delay-check sweep
  *   GET|POST /api/cron/notification-dispatch  → DB-driven pending-alert dispatch
  *   GET|POST /api/cron/customer-sync          → drains queued customer-sync jobs
+ *   GET|POST /api/cron/token-keepalive        → migrates legacy tokens, rotates refresh tokens
  *
  * (tracking-refresh lives in tracking-refresh-cron.ts.) Routers carry no
  * prefix (A3): server.ts mounts this at /api/cron. POST is kept for
@@ -20,6 +21,7 @@ import { requireCronSecret } from "../middleware/cron-auth";
 import { processDelayCheckSweep } from "../queue/sweeps/delay-check-sweep";
 import { processNotificationSweep } from "../queue/sweeps/notification-sweep";
 import { processCustomerSyncDrain } from "../queue/sweeps/customer-sync-drain";
+import { processTokenKeepAliveSweep } from "../queue/sweeps/token-keepalive-sweep";
 
 const router = new Router();
 
@@ -68,5 +70,12 @@ const customerSyncHandler = sweepHandler(
 );
 router.get("/customer-sync", requireCronSecret, customerSyncHandler);
 router.post("/customer-sync", requireCronSecret, customerSyncHandler);
+
+const tokenKeepAliveHandler = sweepHandler(
+  "token keep-alive sweep",
+  () => processTokenKeepAliveSweep(),
+);
+router.get("/token-keepalive", requireCronSecret, tokenKeepAliveHandler);
+router.post("/token-keepalive", requireCronSecret, tokenKeepAliveHandler);
 
 export { router as queueSweepCronRoutes };

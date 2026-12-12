@@ -30,10 +30,20 @@ jest.mock('../../../src/queue/sweeps/customer-sync-drain', () => ({
   }),
 }));
 
+jest.mock('../../../src/queue/sweeps/token-keepalive-sweep', () => ({
+  processTokenKeepAliveSweep: jest.fn().mockResolvedValue({
+    shopsChecked: 3,
+    migrated: 2,
+    errors: 0,
+    revoked: 0,
+  }),
+}));
+
 import { queueSweepCronRoutes } from '../../../src/routes/queue-sweep-cron';
 import { processDelayCheckSweep } from '../../../src/queue/sweeps/delay-check-sweep';
 import { processNotificationSweep } from '../../../src/queue/sweeps/notification-sweep';
 import { processCustomerSyncDrain } from '../../../src/queue/sweeps/customer-sync-drain';
+import { processTokenKeepAliveSweep } from '../../../src/queue/sweeps/token-keepalive-sweep';
 
 const mockDelaySweep = processDelayCheckSweep as jest.MockedFunction<
   typeof processDelayCheckSweep
@@ -60,6 +70,7 @@ describe('queue-sweep cron routes (A4 auth + B1 endpoints)', () => {
     '/api/cron/delay-check',
     '/api/cron/notification-dispatch',
     '/api/cron/customer-sync',
+    '/api/cron/token-keepalive',
   ])('auth guard on %s', (path) => {
     it('missing Authorization header → 401', async() => {
       const res = await request(buildApp()).post(path);
@@ -121,6 +132,16 @@ describe('queue-sweep cron routes (A4 auth + B1 endpoints)', () => {
     expect(res.status).toBe(200);
     expect(res.body.stats).toEqual({ jobsProcessed: 3, errors: 0 });
     expect(processCustomerSyncDrain).toHaveBeenCalledTimes(1);
+  });
+
+  it('GET /api/cron/token-keepalive → 200 + stats', async() => {
+    const res = await request(buildApp())
+      .get('/api/cron/token-keepalive')
+      .set('Authorization', `Bearer ${SECRET}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.stats).toEqual({ shopsChecked: 3, migrated: 2, errors: 0, revoked: 0 });
+    expect(processTokenKeepAliveSweep).toHaveBeenCalledTimes(1);
   });
 
   it('sweep failure → 500 with success: false', async() => {

@@ -33,5 +33,8 @@
     "env": {
       "NODE_ENV": "production"
     }
-  }
+  },
+  "crons": [
+    { "path": "/api/cron/token-keepalive", "schedule": "0 9 * * *" }
+  ]
 }
