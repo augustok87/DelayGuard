@@ -49,8 +49,3 @@ jobs:
           curl -fsS --retry 2 --max-time 40 \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             "$BASE_URL/api/cron/customer-sync"
-      - name: Token keep-alive
-        run: |
-          curl -fsS --retry 2 --max-time 40 \
-            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            "$BASE_URL/api/cron/token-keepalive"
