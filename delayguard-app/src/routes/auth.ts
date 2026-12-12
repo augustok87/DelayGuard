@@ -26,6 +26,7 @@
 import Router from "koa-router";
 import { logger } from "../utils/logger";
 import { ShopAuthService } from "../services/shop-auth-service";
+import { accessTokenService, ShopTokenSet } from "../services/access-token-service";
 import { registerWebhooks } from "../services/webhook-registration-service";
 import { appConfig } from "../config/app-config";
 import {
@@ -145,8 +146,9 @@ router.get("/callback", async(ctx) => {
 
     let accessToken: string;
     let scope: string;
+    let tokenSet: ShopTokenSet;
     try {
-      ({ accessToken, scope } = await shopAuth.exchangeCodeForToken(
+      ({ accessToken, scope, tokenSet } = await shopAuth.exchangeCodeForToken(
         shop,
         code,
       ));
@@ -158,6 +160,7 @@ router.get("/callback", async(ctx) => {
     }
 
     await shopAuth.upsertShop({ shopDomain: shop, accessToken, scope });
+    await accessTokenService.storeTokenSet(shop, tokenSet);
 
     logger.info(`✅ Shop ${shop} authenticated and stored successfully`);
 

@@ -31,6 +31,7 @@ import {
 } from "../services/fulfillment-persistence-service";
 import { TrackingIngestService } from "../services/tracking-ingest-service";
 import { ShopAuthService } from "../services/shop-auth-service";
+import { accessTokenService } from "../services/access-token-service";
 
 const router = new Router();
 
@@ -135,17 +136,18 @@ router.post("/orders/updated", async(ctx) => {
     );
 
     if (upsertResult) {
-      const { orderId, accessToken } = upsertResult;
+      const { orderId } = upsertResult;
       const orderIdInt = parseInt(orderId);
 
-      // Line items fetch + save: best-effort. A failure here must not
-      // fail the webhook ACK — Shopify retries and we'd re-do the order
-      // upsert pointlessly.
+      // Line items fetch + save: best-effort. A failure here — including
+      // failing to obtain a current access token — must not fail the
+      // webhook ACK; Shopify retries and we'd re-do the order upsert
+      // pointlessly.
       try {
         await saveOrderLineItems(
           orderIdInt,
           shop,
-          accessToken,
+          await accessTokenService.getValidAccessToken(shop),
           orderData.id.toString(),
         );
       } catch (lineItemError) {

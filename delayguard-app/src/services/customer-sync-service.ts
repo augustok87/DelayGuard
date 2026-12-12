@@ -5,7 +5,7 @@
  * BullMQ customer-sync processor for every fulfilled-order webhook.
  *
  * Pipeline:
- *   1. Resolve shop (id + access_token)
+ *   1. Resolve shop id (the token comes from AccessTokenService)
  *   2. Read orders.shopify_customer_id (NULL for guest checkouts)
  *   3. Fetch the customer from Shopify (fetchCustomerById)
  *   4. Compute the segment via deriveSegment
@@ -24,6 +24,7 @@
 import { query } from "../database/connection";
 import { logger } from "../utils/logger";
 import { fetchCustomerById } from "./shopify-service";
+import { accessTokenService } from "./access-token-service";
 import { deriveSegment, type CustomerSegment } from "./customer-segment";
 
 // Fallback "days since last order" for first-time customers (no
@@ -35,7 +36,6 @@ const DAYS_SINCE_LAST_ORDER_FALLBACK = 9999;
 
 interface ShopRow {
   id: string;
-  access_token: string;
 }
 
 interface OrderCustomerLookupRow {
@@ -43,11 +43,11 @@ interface OrderCustomerLookupRow {
 }
 
 export class CustomerSyncService {
-  private async resolveShopWithToken(
+  private async resolveShop(
     shopDomain: string,
   ): Promise<ShopRow | null> {
     const rows = await query<ShopRow>(
-      "SELECT id, access_token FROM shops WHERE shop_domain = $1",
+      "SELECT id FROM shops WHERE shop_domain = $1",
       [shopDomain],
     );
     return rows.length > 0 ? rows[0] : null;
@@ -69,7 +69,7 @@ export class CustomerSyncService {
     shopifyOrderId: string,
   ): Promise<void> {
     try {
-      const shop = await this.resolveShopWithToken(shopDomain);
+      const shop = await this.resolveShop(shopDomain);
       if (!shop) {
         // Silent-skip: shop uninstalled between webhook + job dequeue.
         logger.info("Shop not found, skipping customer sync", {
@@ -101,7 +101,7 @@ export class CustomerSyncService {
 
       const customer = await fetchCustomerById(
         shopDomain,
-        shop.access_token,
+        await accessTokenService.getValidAccessToken(shopDomain),
         orderRow.shopify_customer_id,
       );
       if (!customer) {

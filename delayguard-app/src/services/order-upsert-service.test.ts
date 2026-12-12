@@ -23,14 +23,10 @@ const mockQuery = query as jest.MockedFunction<typeof query>;
 
 const SHOP = "test-shop.myshopify.com";
 const SHOP_ID = "shop-42";
-const ACCESS_TOKEN = "shpat_xyz";
 const ORDER_ID = "order-77";
 
-function mockShopResolved(
-  id: string = SHOP_ID,
-  accessToken: string = ACCESS_TOKEN,
-): void {
-  mockQuery.mockResolvedValueOnce([{ id, access_token: accessToken }]);
+function mockShopResolved(id: string = SHOP_ID): void {
+  mockQuery.mockResolvedValueOnce([{ id }]);
 }
 
 function mockShopResolvedNoToken(id: string = SHOP_ID): void {
@@ -95,7 +91,7 @@ describe("OrderUpsertService", () => {
   });
 
   describe("upsertOrderFromWebhook", () => {
-    it("resolves shop with shop_domain as the sole param, selecting id + access_token", async() => {
+    it("resolves shop with shop_domain as the sole param, selecting only the id (tokens come from AccessTokenService)", async() => {
       mockShopResolved();
       mockQuery.mockResolvedValueOnce([]); // UPSERT returns nothing
       mockQuery.mockResolvedValueOnce([{ id: ORDER_ID }]); // re-read orderId
@@ -103,7 +99,7 @@ describe("OrderUpsertService", () => {
       await service.upsertOrderFromWebhook(SHOP, baseOrderPayload);
 
       const [resolveSql, resolveParams] = mockQuery.mock.calls[0];
-      expect(resolveSql).toMatch(/SELECT\s+id,\s*access_token\s+FROM\s+shops/i);
+      expect(resolveSql).toMatch(/SELECT\s+id\s+FROM\s+shops/i);
       expect(resolveSql).toMatch(/WHERE\s+shop_domain\s*=\s*\$1/i);
       expect(resolveParams).toEqual([SHOP]);
     });
@@ -785,7 +781,7 @@ describe("OrderUpsertService", () => {
       expect(reSelectSql).toMatch(/AND\s+shopify_order_id\s*=\s*\$2/i);
       // Guard scopes on resolved shop_id (NOT on raw shopDomain string)
       expect(reSelectParams).toEqual([SHOP_ID, "1001"]);
-      expect(result).toEqual({ orderId: ORDER_ID, accessToken: ACCESS_TOKEN });
+      expect(result).toEqual({ orderId: ORDER_ID });
     });
 
     it("propagates a DB failure on the orders UPSERT (Shopify will retry)", async() => {

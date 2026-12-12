@@ -83,7 +83,6 @@ export interface OrderWebhookPayload {
 
 export interface OrderUpsertResult {
   orderId: string;
-  accessToken: string;
 }
 
 function buildCustomerName(customer: ShopifyCustomer | undefined): string {
@@ -118,16 +117,6 @@ function parseAddressField(value: unknown): string | null {
 }
 
 export class OrderUpsertService {
-  private async resolveShopWithToken(
-    shopDomain: string,
-  ): Promise<{ id: string; access_token: string } | null> {
-    const rows = await query<{ id: string; access_token: string }>(
-      "SELECT id, access_token FROM shops WHERE shop_domain = $1",
-      [shopDomain],
-    );
-    return rows.length > 0 ? rows[0] : null;
-  }
-
   private async resolveShopId(shopDomain: string): Promise<string | null> {
     const rows = await query<{ id: string }>(
       "SELECT id FROM shops WHERE shop_domain = $1",
@@ -141,8 +130,8 @@ export class OrderUpsertService {
     orderData: OrderWebhookPayload,
   ): Promise<OrderUpsertResult | null> {
     try {
-      const shop = await this.resolveShopWithToken(shopDomain);
-      if (!shop) {
+      const shopId = await this.resolveShopId(shopDomain);
+      if (!shopId) {
         // Silent-skip: Shopify retries on non-2xx, so a missing shop must
         // not throw. Caller returns 200.
         logger.info("Shop not found, skipping order upsert", { shopDomain });
@@ -200,7 +189,7 @@ export class OrderUpsertService {
            shipping_phone = EXCLUDED.shipping_phone,
            updated_at = CURRENT_TIMESTAMP`,
         [
-          shop.id,
+          shopId,
           orderData.id.toString(),
           orderData.name,
           buildCustomerName(orderData.customer),
@@ -224,7 +213,7 @@ export class OrderUpsertService {
 
       const orderRows = await query<{ id: string }>(
         "SELECT id FROM orders WHERE shop_id = $1 AND shopify_order_id = $2",
-        [shop.id, orderData.id.toString()],
+        [shopId, orderData.id.toString()],
       );
 
       if (orderRows.length === 0) {
@@ -234,10 +223,7 @@ export class OrderUpsertService {
         );
       }
 
-      return {
-        orderId: orderRows[0].id,
-        accessToken: shop.access_token,
-      };
+      return { orderId: orderRows[0].id };
     } catch (error) {
       logger.error(
         "Failed to upsert order from webhook",

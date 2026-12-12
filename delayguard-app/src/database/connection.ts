@@ -518,6 +518,24 @@ export async function runMigrations(): Promise<void> {
       END $$;
     `);
 
+    // Expiring offline tokens (Shopify deadline 2027-01-01). The access token
+    // lives one hour and is renewed with a rotating 90-day refresh token; see
+    // AccessTokenService. NULL refresh_token marks a legacy non-expiring
+    // token, which AccessTokenService swaps on first use.
+    await client.query(`
+      DO $$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_name='shops' AND column_name='refresh_token'
+        ) THEN
+          ALTER TABLE shops ADD COLUMN refresh_token TEXT;
+          ALTER TABLE shops ADD COLUMN access_token_expires_at TIMESTAMP;
+          ALTER TABLE shops ADD COLUMN refresh_token_expires_at TIMESTAMP;
+        END IF;
+      END $$;
+    `);
+
     // Create indexes for performance
     await client.query(`
       CREATE INDEX IF NOT EXISTS idx_orders_shop_id ON orders(shop_id);
