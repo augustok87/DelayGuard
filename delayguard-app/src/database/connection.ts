@@ -536,6 +536,18 @@ export async function runMigrations(): Promise<void> {
       END $$;
     `);
 
+    // v1.94: one row per EasyPost tracker we paid for, so the daily cap on
+    // new trackers can count them. created_at is refreshed when a code is
+    // paid for again after EasyPost's three-month dedupe window.
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS easypost_trackers (
+        tracking_number VARCHAR(255) NOT NULL,
+        carrier_code VARCHAR(100) NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (tracking_number, carrier_code)
+      )
+    `);
+
     // Create indexes for performance
     await client.query(`
       CREATE INDEX IF NOT EXISTS idx_orders_shop_id ON orders(shop_id);
