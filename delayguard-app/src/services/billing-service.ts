@@ -71,16 +71,17 @@ export class BillingService {
           "Email support",
         ],
       },
+      // v1.97: Pro sells carrier tracking, the feature that costs us per
+      // parcel. Must match the Pro plan in Shopify App Pricing exactly.
       pro: {
         name: "Pro Plan",
-        price: 7,
-        trial_days: 14,
+        price: 19,
+        trial_days: 30,
         features: [
-          "Unlimited delay alerts",
-          "Email notifications",
-          "Advanced analytics",
-          "Custom templates",
-          "Priority email support",
+          "Everything in Free, including email alerts",
+          "Carrier-reported delays (weather, missed scans, exceptions)",
+          "Alerts when a parcel passes its promised delivery date",
+          "Up to 500 tracked parcels a month",
         ],
       },
       enterprise: {

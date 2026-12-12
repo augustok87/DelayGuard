@@ -46,4 +46,14 @@ describe('plan feature claims match what the app can actually deliver (§6 R20)'
     expect(billingService.isSmsAllowed('pro')).toBe(true);
     expect(billingService.isSmsAllowed('enterprise')).toBe(true);
   });
+
+  // v1.97: Pro sells carrier tracking and nothing the app cannot do.
+  it('sells Pro on carrier tracking, its 500-parcel allowance and nothing unbuilt', () => {
+    const features = billingService.getPlanConfig('pro').features ?? [];
+    const text = features.join(' | ');
+
+    expect(text).toMatch(/carrier/i);
+    expect(text).toMatch(/500/);
+    expect(text).not.toMatch(/unlimited|custom template|priority|advanced analytics|white-label|api access/i);
+  });
 });

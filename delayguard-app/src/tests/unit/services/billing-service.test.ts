@@ -85,10 +85,12 @@ describe('BillingService (plan gate)', () => {
       expect(plan.features.join(' ')).not.toMatch(/alerts? per month/i);
     });
 
-    it('returns the pro plan configuration at $7', () => {
+    // v1.97: Pro is $19 with a 30-day trial (decision 2026-12-12).
+    it('returns the pro plan configuration at $19 with a 30-day trial', () => {
       const plan = billingService.getPlanConfig('pro');
       expect(plan.name).toBe('Pro Plan');
-      expect(plan.price).toBe(7);
+      expect(plan.price).toBe(19);
+      expect(plan.trial_days).toBe(30);
     });
 
     it('returns the enterprise plan configuration at $25', () => {
