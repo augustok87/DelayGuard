@@ -10,6 +10,7 @@
 import { BillingService } from '../../../services/billing-service';
 import { query } from '../../../database/connection';
 import { createGraphQLClient } from '../../../services/shopify-service';
+import { accessTokenService } from '../../../services/access-token-service';
 
 // Mock dependencies
 jest.mock('../../../database/connection');
@@ -24,6 +25,9 @@ jest.mock('../../../utils/logger', () => ({
 jest.mock('../../../services/shopify-service', () => ({
   createGraphQLClient: jest.fn(),
 }));
+jest.mock('../../../services/access-token-service', () => ({
+  accessTokenService: { getValidAccessToken: jest.fn() },
+}));
 
 const mockQuery = query as jest.MockedFunction<typeof query>;
 const mockCreateGraphQLClient = createGraphQLClient as jest.MockedFunction<
@@ -32,9 +36,13 @@ const mockCreateGraphQLClient = createGraphQLClient as jest.MockedFunction<
 
 const testShop = 'test-store.myshopify.com';
 
-/** Queue the shops access-token lookup that getCurrentPlan performs. */
+const mockGetValidAccessToken = accessTokenService.getValidAccessToken as jest.MockedFunction<
+  typeof accessTokenService.getValidAccessToken
+>;
+
+/** Queue the current-token lookup that getCurrentPlan performs. */
 const mockShopTokenLookup = (): void => {
-  mockQuery.mockResolvedValueOnce([{ access_token: 'shpat_test-token' }]);
+  mockGetValidAccessToken.mockResolvedValueOnce('shpat_test-token');
 };
 
 /** Wire the GraphQL client mock to return the given active subscriptions. */
@@ -179,7 +187,7 @@ describe('BillingService (plan gate)', () => {
     });
 
     it('returns "free" when the shop is not in the database (fail closed)', async() => {
-      mockQuery.mockResolvedValueOnce([]);
+      mockGetValidAccessToken.mockRejectedValueOnce(new Error(`No shop row for ${testShop}`));
 
       await expect(billingService.getCurrentPlan(testShop)).resolves.toBe(
         'free',
@@ -188,11 +196,21 @@ describe('BillingService (plan gate)', () => {
     });
 
     it('returns "free" when the database lookup fails (fail closed)', async() => {
-      mockQuery.mockRejectedValueOnce(new Error('connection refused'));
+      mockGetValidAccessToken.mockRejectedValueOnce(new Error('connection refused'));
 
       await expect(billingService.getCurrentPlan(testShop)).resolves.toBe(
         'free',
       );
+    });
+
+    it('queries Shopify with a current token from the token service, not the stored column', async() => {
+      mockShopTokenLookup();
+      mockActiveSubscriptions([]);
+
+      await billingService.getCurrentPlan(testShop);
+
+      expect(mockGetValidAccessToken).toHaveBeenCalledWith(testShop);
+      expect(mockCreateGraphQLClient).toHaveBeenCalledWith(testShop, 'shpat_test-token');
     });
 
     it('returns "free" when the Shopify GraphQL query fails (fail closed)', async() => {

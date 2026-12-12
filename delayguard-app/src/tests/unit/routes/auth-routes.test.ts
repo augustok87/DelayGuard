@@ -213,6 +213,7 @@ describe("OAuth routes", () => {
         client_id: "test_api_key",
         client_secret: "test_api_secret",
         code: "auth-code-123",
+        expiring: "1",
       });
 
       // Shop row persisted with the exchanged token (shops upsert is call 0).
@@ -228,6 +229,36 @@ describe("OAuth routes", () => {
       expect(res.headers.location).toBe(
         `https://${SHOP}/admin/apps/test_api_key`,
       );
+    });
+
+    it("stores the expiring token's refresh token and expiry times on install", async() => {
+      const { state, cookie } = await initiateOAuth(app);
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: async() => ({
+          access_token: "shpat_expiring",
+          scope: "read_orders",
+          expires_in: 3600,
+          refresh_token: "shprt_first",
+          refresh_token_expires_in: 7776000,
+        }),
+      });
+
+      await request(app.callback())
+        .get(`/auth/callback?${toQueryString(callbackParams(state))}`)
+        .set("Cookie", cookie)
+        .expect(302);
+
+      const tokenWrite = mockQuery.mock.calls.find(([sql]) =>
+        /UPDATE\s+shops[\s\S]*refresh_token\s*=/i.test(String(sql)),
+      );
+      expect(tokenWrite).toBeDefined();
+      const params = tokenWrite?.[1] as unknown[];
+      expect(params[0]).toBe(SHOP);
+      expect(params[1]).toBe("shpat_expiring");
+      expect(params[2]).toBe("shprt_first");
+      expect(params[3]).toBeInstanceOf(Date);
+      expect(params[4]).toBeInstanceOf(Date);
     });
 
     it("registers per-shop webhooks with (shop, accessToken) after upserting the shop", async() => {

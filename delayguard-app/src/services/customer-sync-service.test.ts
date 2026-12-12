@@ -27,10 +27,14 @@ import { CustomerSyncService } from "./customer-sync-service";
 import { query } from "../database/connection";
 import { fetchCustomerById } from "./shopify-service";
 import { logger } from "../utils/logger";
+import { accessTokenService } from "./access-token-service";
 
 jest.mock("../database/connection");
 jest.mock("./shopify-service");
 jest.mock("../utils/logger");
+jest.mock("./access-token-service", () => ({
+  accessTokenService: { getValidAccessToken: jest.fn() },
+}));
 
 const mockQuery = query as jest.MockedFunction<typeof query>;
 const mockFetchCustomerById = fetchCustomerById as jest.MockedFunction<
@@ -43,10 +47,13 @@ const ACCESS_TOKEN = "shpat_xyz";
 const SHOPIFY_ORDER_ID = "1001";
 const SHOPIFY_CUSTOMER_ID = "gid://shopify/Customer/5550001";
 
+const mockGetValidAccessToken = accessTokenService.getValidAccessToken as jest.MockedFunction<
+  typeof accessTokenService.getValidAccessToken
+>;
+
 function mockShopResolved(): void {
-  mockQuery.mockResolvedValueOnce([
-    { id: SHOP_ID, access_token: ACCESS_TOKEN },
-  ]);
+  mockQuery.mockResolvedValueOnce([{ id: SHOP_ID }]);
+  mockGetValidAccessToken.mockResolvedValueOnce(ACCESS_TOKEN);
 }
 
 function mockOrderHasCustomer(
@@ -85,6 +92,7 @@ describe("CustomerSyncService.syncCustomerForOrder", () => {
     service = new CustomerSyncService();
     mockQuery.mockReset();
     mockQuery.mockResolvedValue([]);
+    mockGetValidAccessToken.mockReset();
     mockFetchCustomerById.mockReset();
   });
 
@@ -141,7 +149,7 @@ describe("CustomerSyncService.syncCustomerForOrder", () => {
     expect(mockQuery).toHaveBeenCalledTimes(2);
   });
 
-  it("looks up the shop with the canonical SELECT id, access_token shape", async() => {
+  it("looks up only the shop id, and calls Shopify with a current token from the token service", async() => {
     mockShopResolved();
     mockOrderHasCustomer();
     mockFetchCustomerById.mockResolvedValueOnce(buildCustomerData());
@@ -150,9 +158,11 @@ describe("CustomerSyncService.syncCustomerForOrder", () => {
     await service.syncCustomerForOrder(SHOP, SHOPIFY_ORDER_ID);
 
     const [resolveSql, resolveParams] = mockQuery.mock.calls[0];
-    expect(resolveSql).toMatch(/SELECT\s+id,\s*access_token\s+FROM\s+shops/i);
+    expect(resolveSql).toMatch(/SELECT\s+id\s+FROM\s+shops/i);
     expect(resolveSql).toMatch(/WHERE\s+shop_domain\s*=\s*\$1/i);
     expect(resolveParams).toEqual([SHOP]);
+    expect(mockGetValidAccessToken).toHaveBeenCalledWith(SHOP);
+    expect(mockFetchCustomerById).toHaveBeenCalledWith(SHOP, ACCESS_TOKEN, SHOPIFY_CUSTOMER_ID);
   });
 
   it("looks up the order with the multi-tenant guard scoping on resolved shop_id", async() => {
