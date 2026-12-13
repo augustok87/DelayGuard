@@ -2,12 +2,24 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 12, 2026 (v1.97 — Pro is back: $19/mo with a 30-day trial, and carrier tracking is what it sells)
+**Last Updated**: December 13, 2026 (v1.98 — the four sweeps run on Vercel Cron, not GitHub Actions)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.98 (2026-12-13): The four sweeps run on Vercel Cron, not GitHub Actions
+
+GitHub turns a scheduled workflow off after 60 days without a commit to main. That silently stopped every delay check from 2026-11-23 to 2026-12-12. The Vercel team is now on Pro (2026-12-13), which allows crons more often than once a day, so the sweeps move there.
+
+- **`vercel.json`**: tracking refresh, delay check, notification dispatch and customer sync each run every 10 minutes, staggered 2 minutes apart in that order, so each sweep reads what the one before it wrote. The daily token keep-alive is unchanged. The routes already accepted GET with `Authorization: Bearer $CRON_SECRET`, which is what Vercel Cron sends, so no route changed.
+- **GitHub schedule**: the `cron-sweeps` workflow is disabled in GitHub (`gh workflow disable`), not deleted, once the Vercel runs are confirmed in production. Re-enable it to fall back.
+- **Test**: `vercel-crons.test.ts` pins each sweep's schedule, the order, the keep-alive, and that every cron path is a GET route behind the cron secret.
+
+**RED first**: 5 of the 7 tests failed against the previous `vercel.json` with "vercel.json has no cron for /api/cron/<sweep>".
+
+---
 
 ### v1.97 (2026-12-12): Pro is back, and carrier tracking is what it sells
 
