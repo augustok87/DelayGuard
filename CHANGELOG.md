@@ -2,12 +2,25 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 13, 2026 (v1.99 — support gets an email when a sweep stalls)
+**Last Updated**: December 13, 2026 (v1.101 — warehouse alerts reach the merchant when the order has no customer email)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.101 (2026-12-13): Warehouse alerts reach the merchant when the order has no customer email
+
+Warehouse delays email the merchant; carrier and transit delays email the customer. The notification sweep's selection required a customer email on the order for every alert, so a warehouse alert on an order without one was never picked and the merchant was never told. Production, 2026-12-13: dev order #1003 (no customer email) got a WAREHOUSE_DELAY alert at 19:32 UTC and was still unsent an hour and six sweeps later. Every earlier warehouse email went out only because its order happened to carry a customer email.
+
+- **Fix**: each channel's gate now checks the recipient the processor will actually use (merchant email or phone for warehouse delays, customer otherwise). A warehouse alert whose merchant has no email is no longer selected, which also ends a re-select loop: the processor refused it on every tick.
+- **Test**: `notification-sweep-recipient.test.ts`, pg-mem with the production schema. Two fidelity gaps are swapped out in the test only, and named there: `LEFT JOIN LATERAL` (never filters rows) and `NOW() - INTERVAL` (replaced by the same cutoff as a literal).
+
+**RED first**: the two warehouse tests failed against the previous query; the carrier and transit tests pass in both states and say so.
+
+**Seen, not fixed**: the delay-check sweep logs `Notification queue not initialized` as an error after creating each alert, because it still tries to enqueue to BullMQ, which does not run on Vercel. The alert row is written first and the notification sweep sends it, so this is noise, left for a later cleanup.
+
+---
 
 ### v1.99 (2026-12-13): Support gets an email when a sweep stalls
 
