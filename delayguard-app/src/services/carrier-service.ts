@@ -132,7 +132,11 @@ export class CarrierService implements ICarrierService {
         throw new TrackerBudgetExceededError(trackingNumber);
       }
 
-      const easyPostCarrier = EASYPOST_CARRIER_BY_CODE[carrierCode];
+      // Shopify sends names ("DHL Express"); the map is keyed by codes.
+      const easyPostCarrier =
+        EASYPOST_CARRIER_BY_CODE[
+          carrierCode.trim().toLowerCase().replace(/[\s-]+/g, "_")
+        ];
       const response = await this.client.post("/trackers", {
         tracker: {
           tracking_code: trackingNumber,
