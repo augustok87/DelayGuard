@@ -138,12 +138,14 @@ export function buildMerchantWarehouseEmail(
   const order = `#${formatOrderNumber(orderInfo.orderNumber)}`;
   const days = `${delayDetails.delayDays} ${delayDetails.delayDays === 1 ? "day" : "days"}`;
   const link = adminOrderUrl(orderInfo.shopDomain, orderInfo.id);
-  const customer = orderInfo.customerName?.trim() || "your customer";
+  // Guest orders store the literal "Unknown" (customer_name is NOT NULL).
+  const name = orderInfo.customerName?.trim();
+  const customer = name && name !== "Unknown" ? name : null;
 
   const subject = `Order ${order} hasn't shipped after ${days}`;
   const lines = [
     `Hi ${recipientName},`,
-    `Order ${order} from ${customer} has been waiting to ship for ${days}.`,
+    `Order ${order}${customer ? ` from ${customer}` : ""} has been waiting to ship for ${days}.`,
     "Your customer hasn't been told about this. Shipping it, or sending them a quick update, can save you a \"where's my order?\" email.",
     `Open the order in Shopify: ${link}`,
     "DelayGuard",
@@ -154,7 +156,7 @@ export function buildMerchantWarehouseEmail(
   const p = (body: string): string => `<p>${body}</p>`;
   const html = [
     p(`Hi ${escapeHtml(recipientName)},`),
-    p(`Order <strong>${escapeHtml(order)}</strong> from ${escapeHtml(customer)} has been waiting to ship for <strong>${escapeHtml(days)}</strong>.`),
+    p(`Order <strong>${escapeHtml(order)}</strong>${customer ? ` from ${escapeHtml(customer)}` : ""} has been waiting to ship for <strong>${escapeHtml(days)}</strong>.`),
     p("Your customer hasn&#39;t been told about this. Shipping it, or sending them a quick update, can save you a &quot;where&#39;s my order?&quot; email."),
     p(`<a href="${escapeHtml(link)}">Open order ${escapeHtml(order)} in Shopify</a>`),
     p("DelayGuard"),

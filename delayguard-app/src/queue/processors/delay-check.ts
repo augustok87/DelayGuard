@@ -232,25 +232,35 @@ export async function processDelayCheck(job: Job<DelayCheckJobData>): Promise<vo
         trackingNumber,
       );
 
-      await addNotificationJob({
-        alertId: triggeredAlertId,
-        orderId: parseInt(order.id),
-        delayDetails: {
-          estimatedDelivery: triggeredDelayResult.estimatedDelivery || '',
-          trackingNumber: trackingNumber || '',
-          trackingUrl: trackingUrl || '',
-          delayDays: triggeredDelayResult.delayDays || 0,
-          delayReason: triggeredDelayResult.delayReason || 'UNKNOWN',
-        },
-        delayType,
-        // Phase 2.1: Route to merchant for warehouse delays, customer for carrier/transit delays
-        merchantEmail: delayType === 'WAREHOUSE_DELAY' ? order.merchant_email : undefined,
-        merchantPhone: delayType === 'WAREHOUSE_DELAY' ? order.merchant_phone : undefined,
-        merchantName: delayType === 'WAREHOUSE_DELAY' ? order.merchant_name : undefined,
-        customerEmail: delayType !== 'WAREHOUSE_DELAY' ? order.customer_email : undefined,
-        customerPhone: delayType !== 'WAREHOUSE_DELAY' ? order.customer_phone : undefined,
-        shopDomain,
-      });
+      // Best-effort: BullMQ does not run on Vercel, so this throws there. The
+      // alert row above is what the DB-driven notification sweep sends.
+      try {
+        await addNotificationJob({
+          alertId: triggeredAlertId,
+          orderId: parseInt(order.id),
+          delayDetails: {
+            estimatedDelivery: triggeredDelayResult.estimatedDelivery || '',
+            trackingNumber: trackingNumber || '',
+            trackingUrl: trackingUrl || '',
+            delayDays: triggeredDelayResult.delayDays || 0,
+            delayReason: triggeredDelayResult.delayReason || 'UNKNOWN',
+          },
+          delayType,
+          // Phase 2.1: Route to merchant for warehouse delays, customer for carrier/transit delays
+          merchantEmail: delayType === 'WAREHOUSE_DELAY' ? order.merchant_email : undefined,
+          merchantPhone: delayType === 'WAREHOUSE_DELAY' ? order.merchant_phone : undefined,
+          merchantName: delayType === 'WAREHOUSE_DELAY' ? order.merchant_name : undefined,
+          customerEmail: delayType !== 'WAREHOUSE_DELAY' ? order.customer_email : undefined,
+          customerPhone: delayType !== 'WAREHOUSE_DELAY' ? order.customer_phone : undefined,
+          shopDomain,
+        });
+      } catch (error) {
+        logger.info('Notification left to the cron sweep', {
+          orderId,
+          alertId: triggeredAlertId,
+          reason: (error as Error).message,
+        });
+      }
     }
 
     if (!delayDetected) {

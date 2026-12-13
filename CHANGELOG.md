@@ -2,12 +2,23 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 13, 2026 (v1.104 — the Orders screen shows each parcel's carrier tracking)
+**Last Updated**: December 13, 2026 (v1.105 — the Privacy Policy describes what the app does; guest names and queue noise)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.105 (2026-12-13): The Privacy Policy describes what the app does; guest names; queue noise
+
+- **Privacy Policy** (listing-linked): rewritten from what the code does. It named ShipEngine as the carrier processor while tracking numbers go to EasyPost (not named at all); promised SMS via Twilio (off, 0 sent), analytics and marketing cookies (the app sets only CSRF and sign-in cookies and loads no analytics), SOC 2 and ISO 27001 certifications and Privacy Shield (none held; Privacy Shield ended in 2020), two-year retention (contradicting deletion on Shopify's redact request), a personal Gmail and "[Date]" placeholders. Now: data collected, uses, a provider table (Shopify, EasyPost, SendGrid, Vercel, Neon, Upstash), redact-based deletion, US processing, essential cookies only, support@delayguardapp.com. Served and root copies match.
+- **GitHub Pages**: `docs/terms-of-service.html` and `docs/privacy-policy.html` were hand-written copies with the old claims; they now redirect to the app-served pages (`noindex`, canonical).
+- **Guest orders**: `customer_name` is NOT NULL, so guest orders store "Unknown". The merchant warehouse email read "Order #1003 from Unknown"; it now leaves out "from …". The Orders and Alerts cards show "No customer", as Shopify's admin does.
+- **Delay check**: after writing an alert it enqueued a BullMQ notification job, which throws on Vercel (no queue), so every alert logged "Delay-check sweep failed" and skipped the order's timestamp. The enqueue is best-effort; the notification sweep sends the alert row.
+
+**Tests**: `privacy-claims.test.ts` (claims, providers, redact, Pages redirects), guest-name email and mapper cases, and the missing-queue delay check. **RED first**: each failed against v1.104 (the Pages test was run against the old files). Tests that pass in both states say so.
+
+---
 
 ### v1.104 (2026-12-13): The Orders screen shows each parcel's carrier tracking
 
