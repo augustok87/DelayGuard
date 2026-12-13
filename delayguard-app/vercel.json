@@ -39,6 +39,7 @@
     { "path": "/api/cron/delay-check", "schedule": "2,12,22,32,42,52 * * * *" },
     { "path": "/api/cron/notification-dispatch", "schedule": "4,14,24,34,44,54 * * * *" },
     { "path": "/api/cron/customer-sync", "schedule": "6,16,26,36,46,56 * * * *" },
+    { "path": "/api/cron/sweep-watchdog", "schedule": "30 * * * *" },
     { "path": "/api/cron/token-keepalive", "schedule": "0 9 * * *" }
   ]
 }

@@ -67,6 +67,10 @@ describe("vercel.json crons", () => {
     expect(new Set(first).size).toBe(first.length);
   });
 
+  it("runs the sweep watchdog every hour, after the sweeps' first window", () => {
+    expect(cronFor("sweep-watchdog").schedule).toBe("30 * * * *");
+  });
+
   it("keeps the daily token keep-alive", () => {
     expect(cronFor("token-keepalive").schedule).toBe("0 9 * * *");
   });

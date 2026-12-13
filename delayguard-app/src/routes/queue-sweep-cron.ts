@@ -9,6 +9,7 @@
  *   GET|POST /api/cron/notification-dispatch  → DB-driven pending-alert dispatch
  *   GET|POST /api/cron/customer-sync          → drains queued customer-sync jobs
  *   GET|POST /api/cron/token-keepalive        → migrates legacy tokens, rotates refresh tokens
+ *   GET|POST /api/cron/sweep-watchdog         → emails support when a sweep has stalled
  *
  * (tracking-refresh lives in tracking-refresh-cron.ts.) Routers carry no
  * prefix (A3): server.ts mounts this at /api/cron. POST is kept for
@@ -22,18 +23,40 @@ import { processDelayCheckSweep } from "../queue/sweeps/delay-check-sweep";
 import { processNotificationSweep } from "../queue/sweeps/notification-sweep";
 import { processCustomerSyncDrain } from "../queue/sweeps/customer-sync-drain";
 import { processTokenKeepAliveSweep } from "../queue/sweeps/token-keepalive-sweep";
+import {
+  processSweepWatchdog,
+  recordSweepSuccess,
+} from "../services/sweep-watchdog";
+import { EmailService } from "../services/email-service";
+import { SUPPORT_EMAIL } from "../config/support";
 
 const router = new Router();
+
+/**
+ * Record a sweep's success for the watchdog. Best-effort: a failed write
+ * never fails the sweep that just did its work.
+ */
+export async function recordHeartbeat(name: string): Promise<void> {
+  try {
+    await recordSweepSuccess(name);
+  } catch (error) {
+    logger.warn(`Could not record ${name} heartbeat`, { error: (error as Error).message });
+  }
+}
 
 function sweepHandler(
   name: string,
   sweep: () => Promise<unknown>,
+  heartbeat?: string,
 ): (ctx: Context) => Promise<void> {
   return async(ctx: Context): Promise<void> => {
     try {
       logger.info(`🕐 ${name} cron started`);
       const stats = await sweep();
       logger.info(`✅ ${name} cron completed`, { stats });
+      if (heartbeat) {
+        await recordHeartbeat(heartbeat);
+      }
 
       ctx.status = 200;
       ctx.body = {
@@ -53,13 +76,18 @@ function sweepHandler(
   };
 }
 
-const delayCheckHandler = sweepHandler("delay-check sweep", processDelayCheckSweep);
+const delayCheckHandler = sweepHandler(
+  "delay-check sweep",
+  processDelayCheckSweep,
+  "delay-check",
+);
 router.get("/delay-check", requireCronSecret, delayCheckHandler);
 router.post("/delay-check", requireCronSecret, delayCheckHandler);
 
 const notificationHandler = sweepHandler(
   "notification-dispatch sweep",
   processNotificationSweep,
+  "notification-dispatch",
 );
 router.get("/notification-dispatch", requireCronSecret, notificationHandler);
 router.post("/notification-dispatch", requireCronSecret, notificationHandler);
@@ -67,6 +95,7 @@ router.post("/notification-dispatch", requireCronSecret, notificationHandler);
 const customerSyncHandler = sweepHandler(
   "customer-sync drain",
   processCustomerSyncDrain,
+  "customer-sync",
 );
 router.get("/customer-sync", requireCronSecret, customerSyncHandler);
 router.post("/customer-sync", requireCronSecret, customerSyncHandler);
@@ -77,5 +106,17 @@ const tokenKeepAliveHandler = sweepHandler(
 );
 router.get("/token-keepalive", requireCronSecret, tokenKeepAliveHandler);
 router.post("/token-keepalive", requireCronSecret, tokenKeepAliveHandler);
+
+const sweepWatchdogHandler = sweepHandler("sweep watchdog", () =>
+  processSweepWatchdog(async(subject, text) => {
+    const apiKey = process.env.SENDGRID_API_KEY;
+    if (!apiKey) {
+      throw new Error("SENDGRID_API_KEY is required to send the watchdog alert");
+    }
+    await new EmailService(apiKey).sendPlainEmail(SUPPORT_EMAIL, subject, text);
+  }),
+);
+router.get("/sweep-watchdog", requireCronSecret, sweepWatchdogHandler);
+router.post("/sweep-watchdog", requireCronSecret, sweepWatchdogHandler);
 
 export { router as queueSweepCronRoutes };

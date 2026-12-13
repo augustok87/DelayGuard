@@ -561,6 +561,15 @@ export async function runMigrations(): Promise<void> {
       END $$;
     `);
 
+    // v1.99: when each cron sweep last succeeded, for the sweep watchdog.
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS cron_heartbeats (
+        name VARCHAR(100) PRIMARY KEY,
+        last_success_at TIMESTAMPTZ,
+        last_alert_at TIMESTAMPTZ
+      )
+    `);
+
     // Create indexes for performance
     await client.query(`
       CREATE INDEX IF NOT EXISTS idx_orders_shop_id ON orders(shop_id);
