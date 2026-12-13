@@ -2,12 +2,25 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 13, 2026 (v1.102 — production serves the new Terms of Service)
+**Last Updated**: December 13, 2026 (v1.103 — fulfillment webhooks read the tracking Shopify actually sends)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.103 (2026-12-13): Fulfillment webhooks read the tracking Shopify actually sends
+
+Carrier tracking — what Pro sells — had never run on a real fulfillment. Shopify's fulfillments/update and orders/updated payloads carry tracking as top-level `tracking_number(s)`, `tracking_company` and `tracking_url(s)` (shopify.dev, REST Fulfillment resource, read 2026-12-13); `tracking_info { number, company, url }` is only the shape of requests TO Shopify. The handler read `tracking_info` alone, so no fulfillment ever stored a tracking number, link or carrier, and none reached EasyPost (production: 0 trackers ever). Found by fulfilling dev order #1003 with DHL Express 6707730024: the webhook answered 200 and stored NULL tracking.
+
+- **Fields**: `readShopifyTracking()` reads Shopify's top-level fields (first of the arrays when the singular is absent), falling back to `tracking_info`. Used by the fulfillment upsert and the carrier hand-off.
+- **Enqueue**: once tracking is read, the handler enqueues a BullMQ delay-check job, and BullMQ does not run on Vercel, so that threw and would have turned every tracked fulfillment into a 500 (Shopify retries, then drops the subscription). It is now best-effort; the DB-driven delay-check sweep covers the order every ten minutes.
+- **Carrier names**: Shopify sends names ("DHL Express", "UPS", "Canada Post"); the EasyPost map is keyed by codes ("dhl_express"). The lookup now normalizes the name, so EasyPost gets the carrier instead of guessing it.
+- **Also fixed by this**: tracking links now reach `fulfillments.tracking_url`, which customer emails use.
+
+**Tests**: `fulfillment-webhook-tracking.test.ts` posts Shopify's documented payload through the real route and persistence; `carrier-name-mapping.test.ts` checks five carrier names. **RED first**: 8 of 11 failed against v1.102. The "answers 200" test passed there only because tracking was never read; it failed once the fields were read and before the enqueue became best-effort. Tests that pass in both states say so.
+
+---
 
 ### v1.102 (2026-12-13): Production serves the new Terms of Service
 

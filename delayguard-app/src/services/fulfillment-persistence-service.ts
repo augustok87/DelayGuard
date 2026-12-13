@@ -20,12 +20,32 @@ interface ShopifyTrackingInfo {
   url?: string;
 }
 
+/**
+ * Shopify's webhook fulfillment. Tracking arrives as top-level
+ * `tracking_number(s)` / `tracking_company` / `tracking_url(s)` (REST
+ * Fulfillment resource). `tracking_info` is the shape of requests TO Shopify;
+ * it is still read as a fallback for callers that build payloads that way.
+ */
 export interface FulfillmentWebhookPayload {
   id: number;
   order_id: number;
+  tracking_number?: string | null;
+  tracking_numbers?: string[] | null;
+  tracking_company?: string | null;
+  tracking_url?: string | null;
+  tracking_urls?: string[] | null;
   tracking_info?: ShopifyTrackingInfo;
   status?: string;
-  shipment_status?: string;
+  shipment_status?: string | null;
+}
+
+/** The tracking a webhook fulfillment carries, from whichever shape it uses. */
+export function readShopifyTracking(f: FulfillmentWebhookPayload): ShopifyTrackingInfo {
+  return {
+    number: f.tracking_number || f.tracking_numbers?.[0] || f.tracking_info?.number || undefined,
+    company: f.tracking_company || f.tracking_info?.company || undefined,
+    url: f.tracking_url || f.tracking_urls?.[0] || f.tracking_info?.url || undefined,
+  };
 }
 
 export class FulfillmentPersistenceService {
@@ -33,6 +53,7 @@ export class FulfillmentPersistenceService {
     orderId: number,
     fulfillmentData: FulfillmentWebhookPayload,
   ): Promise<void> {
+    const tracking = readShopifyTracking(fulfillmentData);
     try {
       await query(
         `INSERT INTO fulfillments (
@@ -53,9 +74,9 @@ export class FulfillmentPersistenceService {
         [
           orderId,
           fulfillmentData.id.toString(),
-          fulfillmentData.tracking_info?.number,
-          fulfillmentData.tracking_info?.company,
-          fulfillmentData.tracking_info?.url,
+          tracking.number,
+          tracking.company,
+          tracking.url,
           fulfillmentData.status || "pending",
         ],
       );

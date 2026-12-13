@@ -27,6 +27,7 @@ import {
 } from "../services/order-upsert-service";
 import {
   FulfillmentPersistenceService,
+  readShopifyTracking,
   type FulfillmentWebhookPayload,
 } from "../services/fulfillment-persistence-service";
 import { TrackingIngestService } from "../services/tracking-ingest-service";
@@ -84,8 +85,8 @@ async function processFulfillmentSide(
     fulfillment.shipment_status,
   );
 
-  const trackingNumber = fulfillment.tracking_info?.number;
-  const carrierCode = fulfillment.tracking_info?.company;
+  const { number: trackingNumber, company: carrierCode } =
+    readShopifyTracking(fulfillment);
   if (!trackingNumber || !carrierCode) return;
 
   // ShipEngine + tracking_events + orders-ETA persistence.
@@ -103,12 +104,23 @@ async function processFulfillmentSide(
   // orders row is no longer needed: the value is identical (we just
   // upserted the order under this exact shop_id) but the JOIN required
   // an extra DB call. Wave 2.2 drops it for one fewer round-trip.
-  await addDelayCheckJob({
-    orderId,
-    trackingNumber,
-    carrierCode,
-    shopDomain,
-  });
+  // Best-effort: BullMQ does not run on Vercel, so this enqueue throws there.
+  // The DB-driven delay-check sweep covers the order every ten minutes, and a
+  // 500 here would make Shopify retry and eventually drop the subscription.
+  try {
+    await addDelayCheckJob({
+      orderId,
+      trackingNumber,
+      carrierCode,
+      shopDomain,
+    });
+  } catch (error) {
+    logger.info("Delay check left to the cron sweep", {
+      orderId,
+      reason: (error as Error).message,
+    });
+    return;
+  }
 
   logger.info("Delay check job enqueued", {
     trackingNumber,
