@@ -1,7 +1,7 @@
 # DelayGuard Terms of Service
 
-**Effective Date**: January 1, 2025  
-**Last Updated**: October 21, 2025
+**Effective Date**: December 13, 2026  
+**Last Updated**: December 13, 2026
 
 ## 1. Acceptance of Terms
 
@@ -12,13 +12,13 @@ By accessing or using DelayGuard ("the Service"), you agree to be bound by these
 DelayGuard is a Shopify app that provides proactive shipping delay notifications to help merchants reduce customer support tickets and improve customer satisfaction.
 
 ### 2.1 Core Features
-- **Delay Detection**: Automatically monitors shipping status via carrier APIs
-- **Customer Notifications**: Sends proactive alerts about shipping delays
-- **Analytics Dashboard**: Provides insights into shipping patterns and delays
-- **Customization Options**: Allows merchants to customize notification templates and settings
+- **Delay Detection**: DelayGuard watches your orders and flags ones that have not shipped in time, are stuck in transit, or (on Pro) are reported late by the carrier
+- **Email Alerts**: DelayGuard emails you, and your customers if you turn that on, when it finds a delay
+- **Dashboard**: A list of delayed orders, which you can resolve or dismiss
+- **Settings**: You choose your delay thresholds and which alerts are on
 
 ### 2.2 Service Availability
-- **Uptime**: We strive for 99.9% uptime but do not guarantee uninterrupted service
+- **Availability**: We work to keep the Service running at all times but do not guarantee uninterrupted service
 - **Maintenance**: Scheduled maintenance may temporarily interrupt service
 - **Updates**: We may update the Service to improve functionality and security
 
@@ -39,35 +39,28 @@ DelayGuard is a Shopify app that provides proactive shipping delay notifications
 ## 4. Subscription Plans and Pricing
 
 ### 4.1 Available Plans
-- **Free Plan**: 50 delay alerts per month, basic email notifications
-- **Pro Plan**: $7/month, unlimited alerts, SMS notifications, analytics
-- **Enterprise Plan**: $25/month, white-label options, API access, dedicated support
+- **Free Plan**: $0. Delay detection from Shopify's own fulfillment and shipping status, and email alerts
+- **Pro Plan**: $19 every 30 days. Everything in Free, plus delays reported by the carrier and alerts when a parcel passes its promised delivery date, for up to 500 newly tracked parcels per store per month. Past 500 in a month, delay detection continues from Shopify's own shipping status
 
-### 4.2 Pricing Terms
-- **Billing Cycle**: Monthly or annual billing as selected
-- **Payment**: Charges are processed through Shopify's billing system
-- **Price Changes**: We may change prices with 30 days' notice
+### 4.2 Billing
+- **Billing**: All charges are billed by Shopify through your Shopify invoice, in US dollars, every 30 days
+- **Price Changes**: We may change prices with 30 days' notice. A new price applies from your next billing cycle after the notice
 - **Taxes**: You are responsible for applicable taxes
 
 ### 4.3 Free Trial
-- **Trial Period**: 14-day free trial for Pro and Enterprise plans
-- **Trial Terms**: Full access to paid features during trial
-- **Conversion**: Trial converts to paid plan unless cancelled
-- **Cancellation**: Cancel anytime during trial without charge
+- **Trial Period**: Pro includes a 30-day free trial. You are not charged during the trial
+- **Conversion**: If you do not cancel before the trial ends, Pro is billed every 30 days
+- **Cancellation**: To cancel, switch back to Free in the app or uninstall DelayGuard
 
 ## 5. Payment Terms
 
 ### 5.1 Billing
-- **Automatic Renewal**: Subscriptions renew automatically
-- **Payment Methods**: Credit card or other accepted payment methods
-- **Billing Date**: Charges occur on the same date each month/year
-- **Failed Payments**: Service may be suspended for failed payments
+- **Automatic Renewal**: Subscriptions renew automatically every 30 days until you cancel
+- **Payments**: Shopify handles payment, failed payments and invoices under its own terms
 
 ### 5.2 Refunds
-- **Refund Policy**: No refunds for partial months or unused features
-- **Cancellation**: Cancel anytime to stop future charges
-- **Service Credits**: We may provide credits at our discretion
-- **Disputes**: Contact us to resolve billing disputes
+- **Refund Policy**: We do not refund partial billing periods
+- **Problems**: If something went wrong, write to us and we will look at it case by case
 
 ## 6. User Obligations and Restrictions
 
@@ -116,23 +109,16 @@ You may not:
 
 ### 8.2 Your Data
 - **Data Ownership**: You retain ownership of your data
-- **Data Access**: You can access and export your data
-- **Data Deletion**: You can request deletion of your data
-- **Data Portability**: You can export your data in standard formats
+- **Data Requests**: You can ask us for a copy of your data, or to delete it, by writing to support@delayguardapp.com
 
-## 9. Service Level Agreement
+## 9. Availability and Support
 
-### 9.1 Uptime Commitment
-- **Target Uptime**: 99.9% uptime per month
-- **Measurement**: Uptime measured by our monitoring systems
-- **Exclusions**: Planned maintenance and force majeure events excluded
-- **Service Credits**: Credits available for significant downtime
+### 9.1 Availability
+- **No Guarantee**: We work to keep DelayGuard running at all times, but we do not guarantee uninterrupted service, and we do not give credits or refunds for downtime
 
 ### 9.2 Support
-- **Support Channels**: Email support and documentation
-- **Response Time**: 24-48 hours for general inquiries
-- **Priority Support**: Available for Enterprise customers
-- **Support Hours**: Business hours (Monday-Friday, 9 AM - 5 PM EST)
+- **Email**: support@delayguardapp.com
+- **Response Time**: We aim to reply within 2 business days
 
 ## 10. Limitation of Liability
 
@@ -156,10 +142,8 @@ You agree to indemnify and hold us harmless from any claims, damages, or expense
 ## 12. Termination
 
 ### 12.1 Termination by You
-- **Cancellation**: You may cancel your subscription at any time
-- **Effect**: Cancellation takes effect at the end of your billing period
-- **Data Access**: You can access your data for 30 days after cancellation
-- **Data Deletion**: We will delete your data after 30 days
+- **Cancellation**: You may cancel your subscription at any time by switching to Free or uninstalling DelayGuard
+- **Your Data**: When you uninstall DelayGuard, Shopify tells us to delete your store's data, and we delete it as Shopify requires
 
 ### 12.2 Termination by Us
 We may terminate your access to the Service if:
@@ -170,9 +154,7 @@ We may terminate your access to the Service if:
 
 ### 12.3 Effect of Termination
 - **Service Access**: Your access to the Service will cease
-- **Data Retention**: We will retain your data for 30 days
-- **Data Export**: You can export your data during this period
-- **Data Deletion**: We will delete your data after 30 days
+- **Your Data**: Your store's data is deleted as described in 12.1
 
 ## 13. Force Majeure
 
@@ -186,7 +168,7 @@ We shall not be liable for any failure or delay in performance due to circumstan
 ## 14. Dispute Resolution
 
 ### 14.1 Governing Law
-These Terms shall be governed by and construed in accordance with the laws of [Jurisdiction], without regard to conflict of law principles.
+These Terms shall be governed by and construed in accordance with the laws of Argentina, without regard to conflict of law principles.
 
 ### 14.2 Dispute Resolution Process
 - **Negotiation**: First, we will attempt to resolve disputes through good faith negotiation
@@ -222,29 +204,13 @@ These Terms, together with our Privacy Policy, constitute the entire agreement b
 ## 18. Contact Information
 
 If you have questions about these Terms, please contact us:
-
-- **Email**: augustok87@gmail.com
+- **Email**: support@delayguardapp.com
 - **Address**: Billinghurst 1664, 5A, Buenos Aires, Argentina
-- **Phone**: [To be provided]
-
-**Note**: Currently operating as individual developer. Delaware LLC formation planned for commercial launch phase (Week 9-10). All legal documents will be updated with LLC information upon formation.
 
 ## 19. Additional Terms for Specific Features
 
-### 19.1 SMS Notifications
-- **Carrier Charges**: You are responsible for any carrier charges
-- **Delivery**: We do not guarantee SMS delivery
-- **Opt-out**: Customers can opt out of SMS notifications
-
-### 19.2 API Access (Enterprise)
-- **Rate Limits**: API usage subject to rate limits
-- **Documentation**: API documentation provided separately
-- **Support**: API support available for Enterprise customers
-
-### 19.3 White-Label Options (Enterprise)
-- **Custom Branding**: Custom branding available for Enterprise customers
-- **Usage Rights**: Limited rights to use our technology
-- **Restrictions**: Subject to additional terms and conditions
+### 19.1 Customer Emails
+- **Consent**: You are responsible for having your customers' consent to receive shipping-update emails where the law requires it
 
 ## 20. Compliance with Laws
 
@@ -260,6 +226,6 @@ The Service may be subject to export control laws. You agree to comply with all 
 
 ---
 
-**These Terms of Service are effective as of [Date] and were last updated on [Date].**
+**These Terms of Service are effective as of December 13, 2026 and were last updated on December 13, 2026.**
 
 *By using DelayGuard, you acknowledge that you have read, understood, and agree to be bound by these Terms of Service.*

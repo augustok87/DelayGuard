@@ -2,12 +2,25 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 13, 2026 (v1.101 — warehouse alerts reach the merchant when the order has no customer email)
+**Last Updated**: December 13, 2026 (v1.102 — production serves the new Terms of Service)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.102 (2026-12-13): Production serves the new Terms of Service
+
+v1.100 rewrote `legal/terms-of-service.md` at the repo root, but the app serves `delayguard-app/legal/` (`resolveLegalDir` in `routes/legal.ts`; `vercel.json` bundles only that folder). After the v1.100 deploy, `/legal/terms-of-service` still returned the old terms with SMS, Enterprise and "[Jurisdiction]". Found by probing the live page.
+
+- **Fix**: the served copy now matches the approved terms.
+- **Test**: `terms-claims.test.ts` reads the served copy and requires both legal files to match their repo-root source, so a change to one copy alone fails CI.
+
+**RED first**: against v1.100, the terms-copy check and all 11 claim checks failed on the served file. The privacy-policy copy check passes in both states and pins that the copies already agree.
+
+**Not changed**: `docs/terms-of-service.html` (GitHub Pages, `augustok87.github.io/DelayGuard`) is a third, hand-written copy with the old terms. The listing does not link it.
+
+---
 
 ### v1.101 (2026-12-13): Warehouse alerts reach the merchant when the order has no customer email
 
