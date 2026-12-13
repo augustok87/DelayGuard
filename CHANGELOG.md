@@ -22,6 +22,20 @@ Warehouse delays email the merchant; carrier and transit delays email the custom
 
 ---
 
+### v1.100 (2026-12-13): The Terms of Service describe what merchants actually buy
+
+The published terms still sold a "50 delay alerts" Free plan, a $7 Pro with SMS, an Enterprise plan with API access and white-label, 99.9% uptime with service credits, annual billing, editable templates and data export, and carried "[Jurisdiction]" and "[Date]" placeholders. Nothing checked the file.
+
+- **Plans and billing (§4–5)**: Free, and Pro at $19 every 30 days with a 30-day free trial and up to 500 newly tracked parcels per store per month; billed by Shopify; no refunds for partial periods.
+- **Removed**: SMS, Enterprise, API access, white-label, the uptime commitment and service credits, annual billing, data export, the phone placeholder and the LLC note.
+- **Data after uninstall (§12)**: deleted when Shopify sends its redact request, replacing "kept 30 days".
+- **Decisions (Joonie, 2026-12-13)**: governing law Argentina; contact support@delayguardapp.com, not a personal address; replies within 2 business days.
+- **Test**: `terms-claims.test.ts` ties the terms' Pro price and trial to `billing-service.ts` and rejects the removed claims and any placeholder.
+
+**RED first**: all 11 terms tests failed against the previous file.
+
+---
+
 ### v1.99 (2026-12-13): Support gets an email when a sweep stalls
 
 GitHub's scheduler silently stopped every delay check from 2026-11-23 to 2026-12-12, and nobody noticed for three weeks.
