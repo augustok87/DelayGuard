@@ -15,12 +15,31 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { billingService } from '../../../services/billing-service';
 
-const terms = fs.readFileSync(
-  path.resolve(__dirname, '../../../../../legal/terms-of-service.md'),
-  'utf8',
-);
+// The app serves delayguard-app/legal/ (see resolveLegalDir in
+// routes/legal.ts); the repo-root legal/ copy is the source people edit. v1.100
+// changed only the root copy, so production kept serving the old terms. Test
+// the served copy, and require the two to match.
+const served = path.resolve(__dirname, '../../../../legal/terms-of-service.md');
+const source = path.resolve(__dirname, '../../../../../legal/terms-of-service.md');
+const terms = fs.readFileSync(served, 'utf8');
 
-describe('terms-of-service.md', () => {
+describe('legal copies', () => {
+  it.each(['terms-of-service.md', 'privacy-policy.md'])(
+    'the served %s matches the repo-root source',
+    file => {
+      expect(
+        fs.readFileSync(path.resolve(__dirname, '../../../../legal', file), 'utf8'),
+      ).toBe(fs.readFileSync(path.resolve(__dirname, '../../../../../legal', file), 'utf8'));
+    },
+  );
+
+  it('reads the served copy from the path the route resolves', () => {
+    expect(fs.existsSync(served)).toBe(true);
+    expect(fs.existsSync(source)).toBe(true);
+  });
+});
+
+describe('served terms-of-service.md', () => {
   it.each([
     ['an unfilled placeholder', /\[(Jurisdiction|Date|To be provided)\]/],
     ['SMS', /\bSMS\b/],
