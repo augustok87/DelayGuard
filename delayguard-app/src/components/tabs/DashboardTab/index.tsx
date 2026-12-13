@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import { SettingsCard } from './SettingsCard';
 import { NotificationPreferences } from './NotificationPreferences';
+import { PlanCard } from './PlanCard';
+import { usePlan } from '../../../hooks/usePlan';
 import { AppSettings } from '../../../types';
 import styles from './DashboardTab.module.css';
 
@@ -27,6 +29,7 @@ export function DashboardTab({
   onSettingsChange,
 }: DashboardTabProps) {
   const [selectedFilter, setSelectedFilter] = useState<SettingsFilter>('rules');
+  const plan = usePlan();
 
   const filterOptions = [
     { value: 'rules' as SettingsFilter, label: 'Delay Detection Rules' },
@@ -75,6 +78,7 @@ export function DashboardTab({
 
   return (
     <div className={styles.container}>
+      <PlanCard plan={plan} shop={shop} />
       <div className={styles.filterBar}>
         <SegmentedControl
           options={filterOptions}

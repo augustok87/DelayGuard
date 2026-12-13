@@ -548,6 +548,19 @@ export async function runMigrations(): Promise<void> {
       )
     `);
 
+    // v1.97: which shop paid for the tracker, for Pro's monthly parcel cap.
+    await client.query(`
+      DO $$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_name='easypost_trackers' AND column_name='shop_domain'
+        ) THEN
+          ALTER TABLE easypost_trackers ADD COLUMN shop_domain VARCHAR(255);
+        END IF;
+      END $$;
+    `);
+
     // Create indexes for performance
     await client.query(`
       CREATE INDEX IF NOT EXISTS idx_orders_shop_id ON orders(shop_id);

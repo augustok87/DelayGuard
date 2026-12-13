@@ -9,6 +9,9 @@ import React from 'react';
 import '@testing-library/jest-dom';
 import { render, screen, fireEvent, createMockSettings } from '../../setup/test-utils';
 import { DashboardTab } from '../../../src/components/tabs/DashboardTab';
+import { usePlan } from '../../../src/hooks/usePlan';
+
+jest.mock('../../../src/hooks/usePlan', () => ({ usePlan: jest.fn(() => null) }));
 
 // Mock child components
 jest.mock('../../../src/components/ui/SegmentedControl', () => ({
@@ -278,6 +281,17 @@ describe('DashboardTab - Two-Tab Layout', () => {
 
       // Should still show notifications tab content
       expect(screen.getByTestId('notification-preferences')).toBeInTheDocument();
+    });
+  });
+
+  // v1.97: the plan box sits above the settings, so the trial offer is visible.
+  describe('Plan box', () => {
+    it('shows the Free plan and the trial offer when the shop is on Free', () => {
+      (usePlan as jest.Mock).mockReturnValue('free');
+
+      render(<DashboardTab {...mockProps} />);
+
+      expect(screen.getByText(/You're on the Free plan/i)).toBeInTheDocument();
     });
   });
 });

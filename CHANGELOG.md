@@ -2,12 +2,27 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 12, 2026 (v1.96 — alert cards say what happened in words; header counts follow resolve and dismiss)
+**Last Updated**: December 12, 2026 (v1.97 — Pro is back: $19/mo with a 30-day trial, and carrier tracking is what it sells)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.97 (2026-12-12): Pro is back, and carrier tracking is what it sells
+
+Free-only since v1.80, because the old Pro sold SMS, which cannot send. Carrier tracking through EasyPost now works and costs us per parcel, so it becomes the Pro feature (decision 2026-12-12: $19/mo, 30-day free trial, 500 tracked parcels a month).
+
+- **Gate**: the default EasyPost budget asks `carrierTrackingAllowed(shop)`, which uses the live plan (a trial counts, since Shopify reports it ACTIVE; any failure falls back to free), cached ten minutes per shop. Free shops create no EasyPost spend. Both callers pass the shop; with no shop, no tracker.
+- **Per-shop cap**: Pro includes 500 new tracked parcels per shop per UTC month, counted in `easypost_trackers.shop_domain` (additive column), on top of the global 50 a day.
+- **Plan config and catalog**: Pro is $19, 30-day trial, with features limited to what exists (it used to promise "unlimited alerts", "custom templates" and more). `/billing/plans` returns Free and Pro. ⚠️ **Create the Pro plan in Shopify App Pricing before deploying**, or the public catalog sells a plan Shopify does not have.
+- **Settings**: a plan box shows the current plan; on Free it lists what Pro adds and a "Start 30-day free trial" button that opens Shopify's plan page at the top level.
+
+**RED first**: plan-gate, per-shop-cap, caller, plan-config, catalog, PlanCard, usePlan and Settings tests each failed against the previous code for the reason in their title. Tests that pass in both states are kept with a comment naming the half of the contract they pin.
+
+**Gate**: local CI, all 8 gates passed.
+
+---
 
 ### v1.96 (2026-12-12): Two dashboard defects found by testing the live app
 

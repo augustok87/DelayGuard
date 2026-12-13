@@ -27,9 +27,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 beforeAll(applyProductionSchema);
 beforeEach(() => execSql('DELETE FROM easypost_trackers'));
 
-function seedTracker(code: string, carrier: string, createdAt: Date): void {
-  execSql(`INSERT INTO easypost_trackers (tracking_number, carrier_code, created_at)
-           VALUES ('${code}', '${carrier}', '${createdAt.toISOString()}')`);
+function seedTracker(code: string, carrier: string, createdAt: Date, shop?: string): void {
+  const shopSql = shop ? `'${shop}'` : 'NULL';
+  execSql(`INSERT INTO easypost_trackers (tracking_number, carrier_code, created_at, shop_domain)
+           VALUES ('${code}', '${carrier}', '${createdAt.toISOString()}', ${shopSql})`);
 }
 
 describe('claimTracker', () => {
@@ -69,6 +70,41 @@ describe('claimTracker', () => {
   });
 });
 
+describe('claimTracker per-shop monthly cap (v1.97, Pro includes 500 parcels a month)', () => {
+  const SHOP = 'pro-shop.myshopify.com';
+
+  it('refuses a shop past its monthly cap while another shop is unaffected', async() => {
+    seedTracker('1ZM1', 'ups', new Date('2026-12-03T10:00:00Z'), SHOP);
+    seedTracker('1ZM2', 'ups', new Date('2026-12-05T10:00:00Z'), SHOP);
+    const opts = { cap: 100, perShopMonthlyCap: 2, now: NOW };
+
+    await expect(claimTracker('1ZM3', 'ups', { ...opts, shopDomain: SHOP })).resolves.toBe(false);
+    await expect(
+      claimTracker('1ZOTHER', 'ups', { ...opts, shopDomain: 'other.myshopify.com' }),
+    ).resolves.toBe(true);
+  });
+
+  it('records which shop paid for a tracker', async() => {
+    await claimTracker('1ZREC', 'ups', { now: NOW, shopDomain: SHOP });
+
+    expect(
+      selectRows<{ shop_domain: string }>(
+        "SELECT shop_domain FROM easypost_trackers WHERE tracking_number = '1ZREC'",
+      )[0].shop_domain,
+    ).toBe(SHOP);
+  });
+
+  // Passes against no per-shop cap too: pins that the cap resets each month.
+  it('does not count last month toward this month', async() => {
+    seedTracker('1ZNOV1', 'ups', new Date('2026-11-29T10:00:00Z'), SHOP);
+    seedTracker('1ZNOV2', 'ups', new Date('2026-11-30T10:00:00Z'), SHOP);
+
+    await expect(
+      claimTracker('1ZDEC', 'ups', { cap: 100, perShopMonthlyCap: 2, now: NOW, shopDomain: SHOP }),
+    ).resolves.toBe(true);
+  });
+});
+
 describe('CarrierService with a tracker budget', () => {
   it('makes no EasyPost call once the budget refuses a new tracker', async() => {
     const service = new CarrierService('EZTKtest', async() => false);
@@ -79,5 +115,15 @@ describe('CarrierService with a tracker budget', () => {
       TrackerBudgetExceededError,
     );
     expect(post).not.toHaveBeenCalled();
+  });
+
+  it('passes the shop to the budget, so plan and per-shop cap can apply', async() => {
+    const claim = jest.fn().mockResolvedValue(false);
+    const service = new CarrierService('EZTKtest', claim);
+
+    await expect(service.getTrackingInfo('1ZNEW', 'ups', 'pro-shop.myshopify.com')).rejects.toBeInstanceOf(
+      TrackerBudgetExceededError,
+    );
+    expect(claim).toHaveBeenCalledWith('1ZNEW', 'ups', 'pro-shop.myshopify.com');
   });
 });

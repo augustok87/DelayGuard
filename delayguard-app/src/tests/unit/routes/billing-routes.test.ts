@@ -68,7 +68,9 @@ describe('Billing routes', () => {
      * happen to exist today: a future tier added to the catalog but not to
      * the Partner Dashboard is the same defect under a different key.
      */
-    it('advertises no paid plan and no price above zero', async() => {
+    // v1.97: the catalog is exactly Free + Pro ($19, 30-day trial), the two
+    // plans in Shopify App Pricing. Deploy only after the Pro plan exists there.
+    it('advertises exactly Free and Pro at their real prices', async() => {
       const response = await request(app.callback())
         .get('/billing/plans')
         .expect(200);
@@ -78,10 +80,9 @@ describe('Billing routes', () => {
         { price: number; trial_days?: number }
       >;
 
-      expect(Object.keys(plans)).toEqual(['free']);
-      for (const [tier, plan] of Object.entries(plans)) {
-        expect([tier, plan.price]).toEqual([tier, 0]);
-      }
+      expect(Object.keys(plans)).toEqual(['free', 'pro']);
+      expect(plans.free.price).toBe(0);
+      expect([plans.pro.price, plans.pro.trial_days]).toEqual([19, 30]);
       expect(JSON.stringify(plans)).not.toMatch(/enterprise/i);
     });
 

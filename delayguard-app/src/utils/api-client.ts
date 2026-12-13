@@ -256,6 +256,14 @@ class ApiClient {
   }
 
   /**
+   * GET /api/plan
+   * The shop's live Shopify plan tier ("free" | "pro" | "enterprise").
+   */
+  async getPlan() {
+    return this.request<{ plan: string }>("/plan");
+  }
+
+  /**
    * POST /api/test-alert
    * Dispatch a sample delay alert to the merchant's configured contact
    * (Phase 2.1.e endpoint; dry-run — no DB write, no queue enqueue).

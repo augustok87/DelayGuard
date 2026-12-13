@@ -113,9 +113,9 @@ describe('Tracking Refresh Cron Job', () => {
       await processTrackingRefresh();
 
       expect(mockGetTrackingInfo).toHaveBeenCalledTimes(3);
-      expect(mockGetTrackingInfo).toHaveBeenCalledWith('1Z999AA10123456784', 'ups');
-      expect(mockGetTrackingInfo).toHaveBeenCalledWith('9400111899562941819915', 'usps');
-      expect(mockGetTrackingInfo).toHaveBeenCalledWith('794611108678', 'fedex');
+      expect(mockGetTrackingInfo).toHaveBeenCalledWith('1Z999AA10123456784', 'ups', 'test-shop.myshopify.com');
+      expect(mockGetTrackingInfo).toHaveBeenCalledWith('9400111899562941819915', 'usps', 'test-shop.myshopify.com');
+      expect(mockGetTrackingInfo).toHaveBeenCalledWith('794611108678', 'fedex', 'test-shop.myshopify.com');
     });
 
     it('should store new tracking events in database', async() => {

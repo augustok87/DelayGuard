@@ -95,6 +95,7 @@ async function processFulfillmentSide(
     orderId,
     trackingNumber,
     carrierCode,
+    shopDomain,
   );
 
   // Enqueue delay-check job — uses shopDomain from the verified webhook

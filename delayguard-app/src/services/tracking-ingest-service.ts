@@ -77,6 +77,7 @@ export class TrackingIngestService {
     orderId: number,
     trackingNumber: string,
     carrierCode: string,
+    shopDomain?: string,
   ): Promise<void> {
     const carrierService = this.resolveCarrierService();
     if (!carrierService) {
@@ -93,6 +94,7 @@ export class TrackingIngestService {
       trackingInfo = await carrierService.getTrackingInfo(
         trackingNumber,
         carrierCode,
+        shopDomain,
       );
     } catch (error) {
       // Behavior preserved from pre-refactor route: ShipEngine failure is

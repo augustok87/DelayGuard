@@ -1,0 +1,27 @@
+.card {
+  border: 1px solid var(--delayguard-gray-200);
+  border-radius: 12px;
+  background: var(--delayguard-gray-50);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.title {
+  font-size: var(--dg-text-base);
+  font-weight: 600;
+  color: var(--dg-text-primary);
+  margin: 0 0 0.5rem;
+}
+
+.text {
+  font-size: var(--dg-text-sm);
+  color: var(--dg-text-primary);
+  margin: 0 0 0.5rem;
+}
+
+.list {
+  font-size: var(--dg-text-sm);
+  color: var(--dg-text-primary);
+  margin: 0 0 0.75rem;
+  padding-left: 1.25rem;
+}

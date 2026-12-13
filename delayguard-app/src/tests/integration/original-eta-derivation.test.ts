@@ -77,6 +77,19 @@ describe('original_eta derivation (EasyPost has no original ETA)', () => {
     await ingestService.ingestTracking(ORDER_ID, '1Z999AA10123456784', 'ups');
   };
 
+  // v1.97: the shop decides whether carrier tracking is allowed (Pro only).
+  it('forwards the shop to the carrier lookup', async() => {
+    carrierService.getTrackingInfo.mockResolvedValue(easyPostTracking('2026-12-20'));
+
+    await ingestService.ingestTracking(ORDER_ID, '1Z999AA10123456784', 'ups', 'delayguard-dev.myshopify.com');
+
+    expect(carrierService.getTrackingInfo).toHaveBeenCalledWith(
+      '1Z999AA10123456784',
+      'ups',
+      'delayguard-dev.myshopify.com',
+    );
+  });
+
   const etas = () =>
     selectRows<{ original_eta: Date | null; current_eta: Date | null }>(
       `SELECT original_eta, current_eta FROM orders WHERE id = ${ORDER_ID}`,
