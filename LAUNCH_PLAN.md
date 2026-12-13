@@ -1125,13 +1125,17 @@ Screencast, AI self-review, submit. Gated on R2 (needs a working app to film) an
 | **Sweeps (v1.98, PR #7)** | ✅ Merged `98b0565d`, deployed. All four sweeps run on **Vercel Cron** every 10 minutes (Vercel team upgraded to Pro 2026-12-13); first runs 17:56–18:12 UTC all returned 200 in Vercel's request log. The GitHub `cron-sweeps` workflow is **disabled** (`gh workflow enable cron-sweeps.yml` to fall back). Its "every 10 minutes" had really been running a few times a day at best: the last scheduled runs were 2026-11-23 and 2026-12-13 05:14. Vercel's Cron Jobs page shows 0 invocations even after runs — read the request log instead |
 | **Carrier-delay path on a real parcel** | ⛔ Never run. Needs one real tracking number on dev order #1003 (Joonie) |
 | **`SHIPENGINE_API_KEY`** | ⚠️ Unused by code since D4 (only a comment and a test name it), still set in Vercel. Deleting it is a human step |
+| **Sweep watchdog (v1.99, PR #9)** | ✅ Deployed. Each sweep records its last success in `cron_heartbeats` (created in prod by hand); an hourly cron at :30 emails `support@delayguardapp.com` when one has not succeeded in an hour, at most every 6 hours. All four heartbeats seen 20:34–20:42 UTC. Cannot see Vercel Cron itself stopping — that needs an outside check (e.g. healthchecks.io, a human sign-up) |
+| **Terms of Service (v1.100, PR #10)** | ✅ Rewritten to match the product (Free, Pro $19/30 days, 30-day trial, 500 parcels; no SMS/Enterprise/API/SLA). Argentina law, support@delayguardapp.com, replies in 2 business days (Joonie, 2026-12-13). `terms-claims.test.ts` ties price and trial to `billing-service.ts` |
+| **Warehouse email without a customer email (v1.101, PR #11)** | ✅ Fixed. The notification sweep required a customer email for every alert, so warehouse alerts (which go to the merchant) on orders without one were never sent — dev order #1003, alert 15. Each channel now checks the recipient it will use |
+| **PR #1 (July CI fixes)** | Closed unmerged 2026-12-13: 102 commits behind, and all three fixes landed separately (R21, R22, `SENDGRID_FROM_EMAIL`) |
 
 **Next, in order:**
 
 1. Joonie gives one real tracking number → attach it to dev order #1003 → confirm an `easypost_trackers` row with `shop_domain = 'delayguard-dev.myshopify.com'` and a carrier status in the app.
 2. Free shops make no EasyPost call: `easypost_trackers` rows for any shop without Pro must stay at 0 (both other shops are on Free).
 3. Docs not in this repo's history: `BUSINESS_OVERVIEW.md` (§5–7 pricing and costs, §11 decision log: Pro $19/30-day trial/500 cap, public 2026-12-12, Vercel Pro) and the `CLAUDE.md` Status line live in Joonie's working copy, uncommitted.
-4. `legal/` Terms of Service still says "50 alerts/month" and has no Pro terms.
+4. The delay-check sweep logs `Notification queue not initialized` as an error after each alert (it still enqueues to BullMQ, which does not run on Vercel). The alert row is written first, so this is noise; remove the enqueue.
 
 **Operational facts that cost time today:** the Partners pricing page is reached from the listing editor (Distribution → Manage listing → English → Edit → Pricing details → **Manage**), not a `partners.shopify.com/.../pricing` URL — every guessed URL 404s. The listing editor lives on `apps.shopify.com`, where Claude in Chrome can screenshot and click but not read page text. The plan form auto-fills the handle from the name, so typing a handle appends to it (`propro`) — clear the field first.
 
