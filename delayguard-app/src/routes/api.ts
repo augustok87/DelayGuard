@@ -165,6 +165,32 @@ router.get("/orders", requireAuth, async(ctx: Context) => {
 });
 
 /**
+ * GET /api/orders/:id/tracking
+ * One order's carrier tracking and events, for the Orders screen (v1.104).
+ * 404 when the order does not exist or belongs to another shop.
+ */
+router.get("/orders/:id/tracking", requireAuth, async(ctx: Context) => {
+  const orderId = ctx.params.id;
+  if (!/^\d+$/.test(orderId)) {
+    ctx.status = 400;
+    ctx.body = { success: false, error: "Order id must be a number" };
+    return;
+  }
+  try {
+    const tracking = await merchantApi.getOrderTracking(getShopDomain(ctx), orderId);
+    if (!tracking) {
+      ctx.status = 404;
+      ctx.body = { success: false, error: "Order not found" };
+      return;
+    }
+    ctx.status = 200;
+    ctx.body = { success: true, data: tracking };
+  } catch (error) {
+    respondWithServiceError(ctx, error, "Failed to fetch order tracking");
+  }
+});
+
+/**
  * GET /api/settings
  * Get app settings for authenticated shop (seeds defaults on first read)
  */

@@ -236,7 +236,6 @@ export interface AlertsTabProps {
 
 export interface OrdersTabProps {
   orders: Order[];
-  onOrderAction: (orderId: string, action: string) => void;
   loading: boolean;
   className?: string;
 }

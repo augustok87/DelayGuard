@@ -353,6 +353,22 @@ describe('ApiClient', () => {
     });
   });
 
+  describe('GET /api/orders/:id/tracking', () => {
+    it('fetches one order\'s tracking', async() => {
+      mockGetSessionToken.mockResolvedValueOnce('token');
+      client.setApp(mockApp);
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async() => ({ success: true, data: { orderId: '36', events: [] } }),
+      } as Response);
+
+      const result = await client.getOrderTracking('36');
+
+      expect(mockFetch).toHaveBeenCalledWith('/api/orders/36/tracking', expect.any(Object));
+      expect(result).toEqual(expect.objectContaining({ success: true }));
+    });
+  });
+
   describe('GET /api/settings', () => {
     it('should fetch settings successfully', async() => {
       const mockSettings = { delay_threshold_days: 2, email_enabled: true };

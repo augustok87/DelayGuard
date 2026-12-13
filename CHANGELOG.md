@@ -2,12 +2,24 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 13, 2026 (v1.103 — fulfillment webhooks read the tracking Shopify actually sends)
+**Last Updated**: December 13, 2026 (v1.104 — the Orders screen shows each parcel's carrier tracking)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.104 (2026-12-13): The Orders screen shows each parcel's carrier tracking
+
+After v1.103 carrier tracking reaches the database, but the merchant could not see it: `/api/orders` returned only Shopify's fulfillment status, so dev order #1003 (delivered, per 11 real DHL events) sat under "Shipped", and "View Details" and "Track Package" were placeholders that showed a toast and nothing else ("In a real app, this would open…").
+
+- **API**: `/api/orders` adds `tracking_status`, `tracking_number`, `carrier_code` and `tracking_url` from the latest fulfillment that has tracking. New `GET /api/orders/:id/tracking` returns one order's tracking and carrier events, newest first; 404 when the order is not the shop's, 400 for a non-numeric id (no query runs).
+- **Orders screen**: a parcel the carrier delivered goes under Delivered. "View Details" opens a panel with the status in plain words, carrier and number, a link to the carrier, and the event timeline (with loading, no-tracking, no-updates and error states). "Track Package" opens the carrier's page in a new tab, or the panel when there is no link.
+- **Removed**: the `trackOrder` / `viewOrderDetails` placeholder handlers and the `onOrderAction` prop they fed.
+
+**Tests**: `order-tracking-api.test.ts` (pg-mem, production schema; shop scoping, empty tracking), route tests for 200/404/400, mapper and client tests, `OrderDetailsModal.test.tsx`, and the Orders tab's View/Track/close behavior. **RED first**: each failed against v1.103 (missing fields, method, route, component; the tab still called the placeholder). Two pg-mem gaps shaped the SQL, not the tests: it cannot run a correlated subquery or infer that grouping by the primary key covers the row, so the latest fulfillment comes from a grouped join and `o.tracking_status` is grouped explicitly — both equivalent in Postgres.
+
+---
 
 ### v1.103 (2026-12-13): Fulfillment webhooks read the tracking Shopify actually sends
 

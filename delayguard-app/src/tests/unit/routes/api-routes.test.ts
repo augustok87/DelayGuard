@@ -289,6 +289,69 @@ describe('API Routes', () => {
     });
   });
 
+  // v1.104: the Orders screen's details panel.
+  describe('GET /api/orders/:id/tracking', () => {
+    it('returns the order tracking and events for the shop that owns it', async() => {
+      mockAuth();
+      mockResolveShopId();
+      mockQuery
+        .mockResolvedValueOnce([{ id: 36, order_number: '#1003', customer_name: null, tracking_status: 'DELIVERED' }])
+        .mockResolvedValueOnce([{ tracking_number: '6707730024', carrier_code: 'DHL Express', tracking_url: 'https://dhl.example/t' }])
+        .mockResolvedValueOnce([
+          { timestamp: '2026-11-18T19:57:11.000Z', status: 'DELIVERED', description: 'Delivered', location: 'Capital Federal-Arg' },
+        ]);
+
+      const response = await request(app.callback())
+        .get('/api/orders/36/tracking')
+        .set('Authorization', `Bearer ${testToken}`)
+        .expect(200);
+
+      expect(response.body).toEqual({
+        success: true,
+        data: {
+          orderId: '36',
+          orderNumber: '#1003',
+          customerName: null,
+          trackingStatus: 'DELIVERED',
+          trackingNumber: '6707730024',
+          carrier: 'DHL Express',
+          trackingUrl: 'https://dhl.example/t',
+          events: [
+            { timestamp: '2026-11-18T19:57:11.000Z', status: 'DELIVERED', description: 'Delivered', location: 'Capital Federal-Arg' },
+          ],
+        },
+      });
+      // Multi-tenant guard: the order lookup is scoped by the shop.
+      expect(mockQuery).toHaveBeenCalledWith(expect.stringMatching(/shop_id = \$2/), ['36', mockShopData.id]);
+    });
+
+    // Before the route existed this passed as a plain 404; it now pins that the
+    // shop-scoped lookup, not routing, produces it.
+    it('answers 404 when the order is not this shop\'s', async() => {
+      mockAuth();
+      mockResolveShopId();
+      mockQuery.mockResolvedValueOnce([]);
+
+      await request(app.callback())
+        .get('/api/orders/90/tracking')
+        .set('Authorization', `Bearer ${testToken}`)
+        .expect(404);
+    });
+
+    it('answers 400 for an id that is not a number, without querying', async() => {
+      mockAuth();
+
+      await request(app.callback())
+        .get('/api/orders/abc/tracking')
+        .set('Authorization', `Bearer ${testToken}`)
+        .expect(400);
+
+      // Only the auth lookup and its access audit run; no order data is read.
+      const sql = mockQuery.mock.calls.map(c => String(c[0]));
+      expect(sql.some(q => /orders|fulfillments|tracking_events/.test(q))).toBe(false);
+    });
+  });
+
   describe('GET /api/settings', () => {
     it('should return settings for authenticated shop', async() => {
       const mockSettings = {

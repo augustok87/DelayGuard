@@ -14,7 +14,6 @@ import {
   useSettings,
   useTabs,
   useAlertActions,
-  useOrderActions,
   useSettingsActions,
 } from "../hooks";
 import { useApiClient } from "../hooks/useApiClient";
@@ -47,7 +46,6 @@ export function RefactoredAppOptimized() {
 
   // Action hooks
   const { resolveAlert, dismissAlert, reopenAlert } = useAlertActions();
-  const { trackOrder, viewOrderDetails } = useOrderActions();
   const { saveSettings, testDelayDetection, connectToShopify } =
     useSettingsActions();
 
@@ -121,17 +119,6 @@ export function RefactoredAppOptimized() {
     [resolveAlert, dismissAlert, reopenAlert, dispatch],
   );
 
-  const handleOrderAction = useCallback(
-    async(orderId: string, action: string) => {
-      if (action === "track") {
-        await trackOrder(orderId);
-      } else {
-        await viewOrderDetails(orderId);
-      }
-    },
-    [trackOrder, viewOrderDetails],
-  );
-
   const handleSettingsChange = useCallback(
     async(newSettings: AppSettings) => {
       await saveSettings(newSettings);
@@ -176,7 +163,6 @@ export function RefactoredAppOptimized() {
             <OrdersTabWithSuspense
               orders={orders}
               loading={Boolean(loading ?? false)}
-              onOrderAction={handleOrderAction}
             />
           </div>
         );
@@ -195,7 +181,6 @@ export function RefactoredAppOptimized() {
     handleConnectShopify,
     handleSettingsChange,
     handleAlertAction,
-    handleOrderAction,
   ]);
 
   if (loading) {

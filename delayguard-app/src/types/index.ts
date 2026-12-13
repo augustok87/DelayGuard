@@ -185,12 +185,36 @@ export interface Order {
   status: string;
   trackingNumber?: string;
   carrierCode?: string;
+  /** Carrier link to the parcel (v1.104). */
+  trackingUrl?: string;
+  /** Carrier-reported status, e.g. IN_TRANSIT, DELIVERED (v1.104). */
+  trackingStatus?: string;
   createdAt: string;
   customerEmail?: string;
   totalAmount?: number;
   currency?: string;
   // Phase 1.2: Product information
   lineItems?: OrderLineItem[];
+}
+
+/** One carrier scan on an order, newest first in OrderTracking.events. */
+export interface OrderTrackingEvent {
+  timestamp: string;
+  status: string;
+  description: string;
+  location: string | null;
+}
+
+/** GET /api/orders/:id/tracking — the Orders screen's details panel. */
+export interface OrderTracking {
+  orderId: string;
+  orderNumber: string;
+  customerName: string | null;
+  trackingStatus: string | null;
+  trackingNumber: string | null;
+  carrier: string | null;
+  trackingUrl: string | null;
+  events: OrderTrackingEvent[];
 }
 
 // G2: every field here must be derivable from real data (/api/analytics

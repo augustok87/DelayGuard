@@ -164,7 +164,9 @@ export function mapAlertRows(rows: unknown): DelayAlert[] {
  * values are null/'unfulfilled', 'partial', 'fulfilled'; 'delivered'
  * passes through if a future ingest provides it.
  */
-function mapOrderStatus(value: unknown): string {
+function mapOrderStatus(value: unknown, trackingStatus?: unknown): string {
+  // v1.104: the carrier knows a parcel arrived; Shopify only says fulfilled.
+  if (trackingStatus === "DELIVERED") return "delivered";
   if (value === "fulfilled") return "shipped";
   if (value === "delivered") return "delivered";
   return "processing";
@@ -182,7 +184,7 @@ export function mapOrderRow(row: unknown): Order | null {
     id,
     orderNumber: toOptionalString(record.order_number) ?? id,
     customerName: toOptionalString(record.customer_name) ?? "Unknown customer",
-    status: mapOrderStatus(record.fulfillment_status),
+    status: mapOrderStatus(record.fulfillment_status, record.tracking_status),
     createdAt: toOptionalString(record.created_at) ?? "",
   };
 
@@ -191,6 +193,15 @@ export function mapOrderRow(row: unknown): Order | null {
 
   const totalAmount = toNumber(record.total_price);
   if (totalAmount !== undefined) order.totalAmount = totalAmount;
+
+  const trackingNumber = toOptionalString(record.tracking_number);
+  if (trackingNumber) order.trackingNumber = trackingNumber;
+  const carrierCode = toOptionalString(record.carrier_code);
+  if (carrierCode) order.carrierCode = carrierCode;
+  const trackingUrl = toOptionalString(record.tracking_url);
+  if (trackingUrl) order.trackingUrl = trackingUrl;
+  const trackingStatus = toOptionalString(record.tracking_status);
+  if (trackingStatus) order.trackingStatus = trackingStatus;
 
   return order;
 }
