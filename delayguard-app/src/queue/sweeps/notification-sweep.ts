@@ -119,9 +119,17 @@ export async function processNotificationSweep(): Promise<NotificationSweepStats
       ) f ON TRUE
       WHERE da.created_at > NOW() - INTERVAL '7 days'
         AND s.uninstalled_at IS NULL
+        -- The recipient must match the processor's routing: warehouse delays
+        -- go to the merchant, everything else to the customer (v1.101).
         AND (
-          (st.email_enabled AND NOT da.email_sent AND o.customer_email IS NOT NULL)
-          OR (st.sms_enabled AND NOT da.sms_sent AND o.customer_phone IS NOT NULL)
+          (st.email_enabled AND NOT da.email_sent AND (
+            CASE WHEN da.delay_reason = 'WAREHOUSE_DELAY'
+              THEN s.merchant_email ELSE o.customer_email END
+          ) IS NOT NULL)
+          OR (st.sms_enabled AND NOT da.sms_sent AND (
+            CASE WHEN da.delay_reason = 'WAREHOUSE_DELAY'
+              THEN s.merchant_phone ELSE o.customer_phone END
+          ) IS NOT NULL)
         )
       ORDER BY da.id DESC
       LIMIT $1
