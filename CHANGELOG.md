@@ -2,12 +2,25 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 13, 2026 (v1.98 — the four sweeps run on Vercel Cron, not GitHub Actions)
+**Last Updated**: December 13, 2026 (v1.99 — support gets an email when a sweep stalls)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.99 (2026-12-13): Support gets an email when a sweep stalls
+
+GitHub's scheduler silently stopped every delay check from 2026-11-23 to 2026-12-12, and nobody noticed for three weeks.
+
+- **Heartbeats**: tracking refresh, delay check, notification dispatch and customer sync each record when they last succeeded, in a new `cron_heartbeats` table (additive; created in production by hand, as `runMigrations()` does not run on deploy). Only a success counts, and a failed heartbeat write never fails the sweep.
+- **Watchdog**: a new hourly cron, `/api/cron/sweep-watchdog` at :30, emails `support@delayguardapp.com` when any of the four has not succeeded in an hour, naming each one and when it last succeeded. At most once every six hours per sweep; a failed send stays due, so the next run retries.
+- **Limit**: the watchdog runs on the same Vercel Cron, so it catches a sweep that fails or stops, not Vercel Cron itself stopping.
+- **`EmailService.sendPlainEmail`**: a template-free send through the same sender and timeout as every other email.
+
+**RED first**: the watchdog, route and email tests failed against the previous code (missing module, missing method, no heartbeat recorded, no watchdog cron). The six-hour throttle test was also run against a build with the throttle set to zero, and failed there.
+
+---
 
 ### v1.98 (2026-12-13): The four sweeps run on Vercel Cron, not GitHub Actions
 

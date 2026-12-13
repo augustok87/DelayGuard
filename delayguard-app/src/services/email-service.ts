@@ -215,6 +215,11 @@ export class EmailService {
     await this.sendWithTimeout(msg);
   }
 
+  /** A plain-text email with no template, for operational alerts. */
+  async sendPlainEmail(to: string, subject: string, text: string): Promise<void> {
+    await this.sendWithTimeout({ to, from: resolveFromAddress(), subject, text });
+  }
+
   private async sendWithTimeout(
     msg: Parameters<typeof sgMail.send>[0],
   ): Promise<void> {

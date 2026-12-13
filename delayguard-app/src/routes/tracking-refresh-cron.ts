@@ -22,6 +22,7 @@ import { Context } from "koa";
 import { logger } from "../utils/logger";
 import { requireCronSecret } from "../middleware/cron-auth";
 import { processTrackingRefresh } from "../queue/processors/tracking-refresh";
+import { recordHeartbeat } from "./queue-sweep-cron";
 
 const router = new Router();
 
@@ -33,6 +34,7 @@ const trackingRefreshHandler = async(ctx: Context): Promise<void> => {
     const stats = await processTrackingRefresh();
 
     logger.info("✅ Tracking refresh cron job completed", { ...stats });
+    await recordHeartbeat("tracking-refresh");
 
     ctx.status = 200;
     ctx.body = {
