@@ -2,12 +2,23 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 14, 2026 (v1.111 — `npm run deploy` runs the production migrations first)
+**Last Updated**: December 14, 2026 (v1.112 — FedEx parcels are tracked again)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.112 (2026-12-14): FedEx parcels are tracked again
+
+A live test with a real in-transit FedEx parcel (Dec. 14) found that no FedEx parcel was ever tracked. Our FedEx carrier on EasyPost is a Wallet account, which EasyPost names `FedExDefault`. The map sent `FedEx`, and EasyPost answered 404 `CREDENTIALS_NOT_FOUND` (sending no carrier gives the same answer). The code reported that as "Tracking number … not found", so the order kept no tracking status: the tracking refresh never picked it up, and the delay check retried and failed every 30 minutes.
+
+- **Fix**: `EASYPOST_CARRIER_BY_CODE.fedex` is `"FedExDefault"`.
+- **Proof**: the same number with `carrier: "FedExDefault"` returned `in_transit` with an estimated delivery date; with `"FedEx"` or no carrier it returned `CREDENTIALS_NOT_FOUND` (run against the production key, Dec. 14).
+- **Test**: `carrier-name-mapping.test.ts` expects `FedEx → FedExDefault`. RED first: it received `"FedEx"`.
+- **Not covered**: the EasyPost account has no UPS carrier account, so UPS parcels may fail the same way. Not yet tested with a real UPS number.
+
+---
 
 ### v1.111 (2026-12-14): `npm run deploy` runs the production migrations first
 

@@ -26,7 +26,9 @@ describe('EasyPost carrier for a Shopify carrier name', () => {
     ['DHL Express', 'DHLExpress'],
     ['UPS', 'UPS'],
     ['USPS', 'USPS'],
-    ['FedEx', 'FedEx'],
+    // FedEx through an EasyPost Wallet account is "FedExDefault": "FedEx" (and
+    // no carrier at all) answers 404 CREDENTIALS_NOT_FOUND (v1.112).
+    ['FedEx', 'FedExDefault'],
     ['Canada Post', 'CanadaPost'],
   ])('%s → %s', async(shopifyName, easyPost) => {
     await expect(carrierSentFor(shopifyName)).resolves.toBe(easyPost);
