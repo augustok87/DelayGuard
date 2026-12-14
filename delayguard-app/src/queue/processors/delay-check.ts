@@ -144,7 +144,9 @@ export async function processDelayCheck(job: Job<DelayCheckJobData>): Promise<vo
       // skipping RULES 2-3 for one tick costs a delay in detection, never a
       // lost detection.
       try {
-        trackingInfo = await carrierService.getTrackingInfo(trackingNumber, carrierCode);
+        // The shop is what the Pro plan gate checks; without it the budget
+        // refuses every tracker and RULE 2 never runs (v1.106).
+        trackingInfo = await carrierService.getTrackingInfo(trackingNumber, carrierCode, shopDomain);
       } catch (trackingError) {
         logger.warn(
           `⚠️ Carrier tracking unavailable for order ${orderId} — skipping RULES 2 and 3 this tick`,

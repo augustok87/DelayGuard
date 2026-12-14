@@ -2,12 +2,24 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 13, 2026 (v1.105 — the Privacy Policy describes what the app does; guest names and queue noise)
+**Last Updated**: December 13, 2026 (v1.106 — the carrier-delay rule runs, proven end to end)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.106 (2026-12-13): The carrier-delay rule runs, proven end to end
+
+An end-to-end test of Pro's promise found that the carrier-delay rule (RULE 2) had never run in production. The delay check called `getTrackingInfo(trackingNumber, carrierCode)` without the shop; v1.97's plan gate refuses any tracker with no shop, so the error was caught and RULE 2 was silently skipped for every store. v1.97 updated two callers to pass the shop and missed this one.
+
+- **Fix**: the delay check passes `shopDomain`.
+- **Delay-check sweep SQL**: its `LEFT JOIN LATERAL` (latest tracked fulfillment) is now a grouped join, and its correlated `NOT EXISTS` (skip orders alerted in the last 7 days) is now an anti-join. Same results in Postgres, including the weekly re-alert of an order that is still late; both forms are ones pg-mem can run, so the sweep is now covered by real-SQL tests.
+- **Test**: `carrier-delay-end-to-end.test.ts` fakes only EasyPost's HTTP answer and SendGrid's send. Pro + EasyPost `weather_delay` → tracker recorded for the shop, carrier alert, customer email through the delay template, `email_sent` set. Also: an on-time parcel makes no alert; the cron path (delay-check sweep → notification sweep) does the same; the sweep skips an order alerted 2 days ago and re-checks one alerted 8 days ago; a Free shop never calls EasyPost.
+
+**RED first**: the Pro scenario failed against v1.105 with no EasyPost call and no tracker. The re-alert tests failed with the 7-day filter removed.
+
+---
 
 ### v1.105 (2026-12-13): The Privacy Policy describes what the app does; guest names; queue noise
 
