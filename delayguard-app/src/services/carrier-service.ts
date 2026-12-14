@@ -18,7 +18,9 @@ import { carrierTrackingAllowed } from "./carrier-access";
 const EASYPOST_CARRIER_BY_CODE: Record<string, string> = {
   ups: "UPS",
   usps: "USPS",
-  fedex: "FedEx",
+  // Our FedEx account is an EasyPost Wallet one, which EasyPost names
+  // "FedExDefault"; "FedEx" is answered 404 CREDENTIALS_NOT_FOUND.
+  fedex: "FedExDefault",
   dhl_express: "DHLExpress",
   dhl_global_mail: "DHLGlobalMail",
   canada_post: "CanadaPost",
