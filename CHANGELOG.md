@@ -2,12 +2,25 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 14, 2026 (v1.109 — monitoring routes locked; no invented request numbers)
+**Last Updated**: December 14, 2026 (v1.110 — sweeps every 30 minutes so the database can sleep)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.110 (2026-12-14): Sweeps every 30 minutes so the database can sleep
+
+Neon's Free plan gives 100 compute hours a month and suspends the database after 5 idle minutes. Since the sweeps moved to Vercel Cron (v1.98) they ran every 10 minutes, staggered :00/:02/:04/:06, so the database never sat idle for 5 minutes. The Neon console showed it awake without a break from that moment: about 0.25 CU × 24 h ≈ 6 compute hours a day, roughly 180 a month. The free 100 would have run out around Dec. 29–30, and Neon would then have stopped the database for every merchant until the period reset. Joonie chose this over a paid Neon plan (2026-12-14): delays are measured in days, so a 30-minute check loses nothing that matters.
+
+- **Schedule** (`vercel.json`): tracking refresh :00/:30, delay check :01/:31, notification dispatch :02/:32, customer sync :03/:33. Each run is capped at 30 seconds, so one minute apart keeps the order. The database is awake about 10 minutes per half hour, about 60 compute hours a month [I].
+- **Watchdog**: hourly at :04, inside the burst, so it never wakes the database on its own. Its one-hour stale limit now means two missed runs, not one.
+- **Throughput limit to watch**: notification dispatch sends up to 25 alerts per run, which is 1,200 a day at this cadence (was 3,600).
+- **Tests**: `vercel-crons.test.ts` pins every sweep to twice an hour, 30 minutes apart, all four starting within 4 minutes, and the watchdog hourly inside the burst after the last sweep.
+
+**RED first**: 6 of the new cases failed against the 10-minute schedule.
+
+---
 
 ### v1.109 (2026-12-14): Monitoring routes locked; no invented request numbers
 
