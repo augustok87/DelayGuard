@@ -2,12 +2,22 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 14, 2026 (v1.113 — an outside alarm if Vercel Cron stops)
+**Last Updated**: December 14, 2026 (v1.114 — tracker refusals say why)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.114 (2026-12-14): Tracker refusals say why
+
+Every refusal to create an EasyPost tracker read "Daily EasyPost tracker cap reached", including a shop that was simply on Free. During the live plan test on Dec. 14 (Pro → Free), the correct refusal looked like a quota problem in the logs.
+
+- **`TrackerBudgetExceededError`** keeps its type, so every caller behaves as before, and gains `reason`: `not_on_plan` ("Carrier tracking is a Pro feature and <shop> is not on Pro"), `no_shop` ("No shop given, so the plan cannot be checked"), or `budget` ("EasyPost tracker limit reached (daily, or this shop's monthly)"; the old text also said "daily" for the monthly cap).
+- **Claim**: the default plan-and-budget claim returns the reason instead of `false`; an injected claim returning `false` still means `budget`.
+- **Test**: `carrier-refusal-message.test.ts` (3). RED first: all 3 failed on the old code (`reason` undefined).
+
+---
 
 ### v1.113 (2026-12-14): An outside alarm if Vercel Cron stops
 

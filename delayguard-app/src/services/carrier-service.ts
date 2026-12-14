@@ -70,19 +70,50 @@ interface EasyPostTrackingDetail {
   };
 }
 
-/** The daily cap on new EasyPost trackers is spent; see tracker-budget.ts. */
-export class TrackerBudgetExceededError extends Error {
-  constructor(trackingNumber: string) {
-    super(`Daily EasyPost tracker cap reached; not tracking ${trackingNumber} today`);
-    this.name = "TrackerBudgetExceededError";
+/**
+ * Why no EasyPost tracker was created:
+ * - `not_on_plan`: the shop is not on Pro (carrier-access.ts);
+ * - `no_shop`: the caller passed no shop, so the plan cannot be checked;
+ * - `budget`: the daily cap or the shop's monthly cap is spent (tracker-budget.ts).
+ */
+export type TrackerRefusalReason = "not_on_plan" | "no_shop" | "budget";
+
+function refusalMessage(
+  reason: TrackerRefusalReason,
+  trackingNumber: string,
+  shopDomain?: string,
+): string {
+  switch (reason) {
+  case "not_on_plan":
+    return `Carrier tracking is a Pro feature and ${shopDomain} is not on Pro; not tracking ${trackingNumber}`;
+  case "no_shop":
+    return `No shop given, so the plan cannot be checked; not tracking ${trackingNumber}`;
+  case "budget":
+    return `EasyPost tracker limit reached (daily, or this shop's monthly); not tracking ${trackingNumber}`;
   }
 }
 
+/** No EasyPost tracker was created; `reason` says which rule refused. */
+export class TrackerBudgetExceededError extends Error {
+  readonly reason: TrackerRefusalReason;
+
+  constructor(
+    trackingNumber: string,
+    reason: TrackerRefusalReason = "budget",
+    shopDomain?: string,
+  ) {
+    super(refusalMessage(reason, trackingNumber, shopDomain));
+    this.name = "TrackerBudgetExceededError";
+    this.reason = reason;
+  }
+}
+
+/** `true` claims a tracker; anything else refuses (`false` = budget). */
 type ClaimTracker = (
   trackingNumber: string,
   carrierCode: string,
   shopDomain?: string,
-) => Promise<boolean>;
+) => Promise<boolean | TrackerRefusalReason>;
 
 /**
  * Default budget: carrier tracking is Pro-only (carrier-access.ts), then the
@@ -90,8 +121,11 @@ type ClaimTracker = (
  * shop known, no tracker is created.
  */
 const planAndBudgetClaim: ClaimTracker = async(trackingNumber, carrierCode, shopDomain) => {
-  if (!shopDomain || !(await carrierTrackingAllowed(shopDomain))) {
-    return false;
+  if (!shopDomain) {
+    return "no_shop";
+  }
+  if (!(await carrierTrackingAllowed(shopDomain))) {
+    return "not_on_plan";
   }
   return claimTracker(trackingNumber, carrierCode, { shopDomain });
 };
@@ -130,8 +164,13 @@ export class CarrierService implements ICarrierService {
         `🔍 Fetching tracking info for ${trackingNumber} via ${carrierCode}`,
       );
 
-      if (!(await this.claim(trackingNumber, carrierCode, shopDomain))) {
-        throw new TrackerBudgetExceededError(trackingNumber);
+      const claimed = await this.claim(trackingNumber, carrierCode, shopDomain);
+      if (claimed !== true) {
+        throw new TrackerBudgetExceededError(
+          trackingNumber,
+          claimed === false ? "budget" : claimed,
+          shopDomain,
+        );
       }
 
       // Shopify sends names ("DHL Express"); the map is keyed by codes.
