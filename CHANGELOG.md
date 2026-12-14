@@ -2,12 +2,22 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 14, 2026 (v1.108 — placeholders removed)
+**Last Updated**: December 14, 2026 (v1.109 — monitoring routes locked; no invented request numbers)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.109 (2026-12-14): Monitoring routes locked; no invented request numbers
+
+- **Locked**: `/monitoring/metrics`, `/status`, `/alerts`, `/performance` and `/diagnostics` were public. `/diagnostics` told anyone the Node version, uptime and memory. They now need `Authorization: Bearer $CRON_SECRET`, the same `requireCronSecret` the cron routes use. Nothing in the repo called them. `/monitoring/health` stays open for uptime probes.
+- **Removed**: `MonitoringService.getApplicationStats` returned fixed numbers (1000 requests, 10 errors, 99%, 45 ms average) that `/metrics` and `/performance` served as measurements and that fed the health score and recommendations. On serverless no single process sees all requests, so `SystemMetrics.application` now reports only `uptime`. `/monitoring/health` never read these numbers.
+- **Tests**: `monitoring-lockdown.test.ts`: each locked route refuses no secret and a wrong secret, and answers with the right one; `/health` stays open. `monitoring-service.test.ts`: the old test asserted the fake fields existed; it now asserts `application` is `{ uptime }` only.
+
+**RED first**: all 10 refusal cases and the metrics-shape test failed against v1.108.
+
+---
 
 ### v1.108 (2026-12-14): Placeholders removed
 

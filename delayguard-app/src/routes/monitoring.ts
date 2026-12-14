@@ -6,6 +6,7 @@ import {
   Alert,
 } from "../services/monitoring-service";
 import { appConfig as config } from "../config/app-config";
+import { requireCronSecret } from "../middleware/cron-auth";
 
 // Type for system status response
 interface SystemStatus {
@@ -18,7 +19,9 @@ interface SystemStatus {
 const router = new Router();
 const monitoringService = new MonitoringService(config);
 
-// Health check endpoint
+// Health check endpoint. Open: uptime probes depend on it. Every other
+// route here needs the CRON_SECRET bearer (v1.109) — nothing in the app
+// calls them, and /diagnostics describes the runtime.
 router.get("/health", async(ctx) => {
   try {
     const checks = await monitoringService.performHealthChecks();
@@ -54,7 +57,7 @@ router.get("/health", async(ctx) => {
 });
 
 // System metrics endpoint
-router.get("/metrics", async(ctx) => {
+router.get("/metrics", requireCronSecret, async(ctx) => {
   try {
     const metrics = await monitoringService.collectSystemMetrics();
 
@@ -74,7 +77,7 @@ router.get("/metrics", async(ctx) => {
 });
 
 // System status endpoint
-router.get("/status", async(ctx) => {
+router.get("/status", requireCronSecret, async(ctx) => {
   try {
     const status = await monitoringService.getSystemStatus();
 
@@ -95,7 +98,7 @@ router.get("/status", async(ctx) => {
 });
 
 // Alerts endpoint
-router.get("/alerts", async(ctx) => {
+router.get("/alerts", requireCronSecret, async(ctx) => {
   try {
     const alerts = await monitoringService.checkAlerts();
 
@@ -114,7 +117,7 @@ router.get("/alerts", async(ctx) => {
 });
 
 // Performance summary endpoint
-router.get("/performance", async(ctx) => {
+router.get("/performance", requireCronSecret, async(ctx) => {
   try {
     const status = await monitoringService.getSystemStatus();
 
@@ -129,11 +132,6 @@ router.get("/performance", async(ctx) => {
         status: status.status,
         uptime: status.metrics.application.uptime,
         healthScore: calculateHealthScore(status),
-      },
-      performance: {
-        responseTime: status.metrics.application.responseTime.average,
-        successRate: status.metrics.application.requests.successRate,
-        errorRate: 100 - status.metrics.application.requests.successRate,
       },
       resources: {
         memoryUsage: status.metrics.memory.percentage,
@@ -165,7 +163,7 @@ router.get("/performance", async(ctx) => {
 });
 
 // System diagnostics endpoint
-router.get("/diagnostics", async(ctx) => {
+router.get("/diagnostics", requireCronSecret, async(ctx) => {
   try {
     const checks = await monitoringService.performHealthChecks();
     const status = await monitoringService.getSystemStatus();
@@ -229,12 +227,6 @@ function calculateHealthScore(status: SystemStatus): number {
   if (status.metrics) {
     if (status.metrics.memory.percentage > 90) score -= 20;
     else if (status.metrics.memory.percentage > 80) score -= 10;
-
-    if (status.metrics.application.responseTime.average > 1000) score -= 15;
-    else if (status.metrics.application.responseTime.average > 500) score -= 5;
-
-    if (status.metrics.application.requests.successRate < 95) score -= 20;
-    else if (status.metrics.application.requests.successRate < 99) score -= 10;
   }
 
   return Math.max(0, Math.min(100, score));
@@ -269,19 +261,6 @@ function generateRecommendations(
     );
   }
 
-  // Check for slow response times
-  if (status.metrics && status.metrics.application.responseTime.average > 500) {
-    recommendations.push(
-      `Slow response times detected (${status.metrics.application.responseTime.average}ms). Consider performance optimization`,
-    );
-  }
-
-  // Check for low success rate
-  if (status.metrics && status.metrics.application.requests.successRate < 99) {
-    recommendations.push(
-      `Low success rate detected (${status.metrics.application.requests.successRate}%). Investigate error causes`,
-    );
-  }
 
   // Check for active alerts
   if (status.alerts.length > 0) {

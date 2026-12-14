@@ -252,18 +252,17 @@ describe('MonitoringService', () => {
         },
         application: {
           uptime: expect.any(Number),
-          requests: {
-            total: expect.any(Number),
-            errors: expect.any(Number),
-            successRate: expect.any(Number),
-          },
-          responseTime: {
-            average: expect.any(Number),
-            p95: expect.any(Number),
-            p99: expect.any(Number),
-          },
         },
       });
+    });
+
+    // v1.109: request counts and response times were fixed numbers
+    // (1000 requests, 99%, 45 ms) that no code measured. Serverless has no
+    // single process to count them in, so they are not reported at all.
+    it('reports no request or response-time numbers it never measured', async() => {
+      const metrics = await monitoringService.collectSystemMetrics();
+
+      expect(metrics.application).toEqual({ uptime: expect.any(Number) });
     });
   });
 
