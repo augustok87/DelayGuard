@@ -1124,23 +1124,23 @@ Screencast, AI self-review, submit. Gated on R2 (needs a working app to film) an
 | **Orders tracking panel (v1.104)** | ✅ Live: dev order #1003 under Delivered, View Details lists 11 DHL events |
 | **Privacy Policy etc. (v1.105)** | ✅ Live: Dec. 13 text naming EasyPost, SendGrid, Vercel, Neon, Upstash |
 | **Carrier-delay rule (v1.106)** | ✅ Deployed, proven by `carrier-delay-end-to-end.test.ts`. ⚠️ **Not yet exercised in production**: the sweep skips delivered orders and orders alerted in the last 7 days, and #1003 is both. Needs a Pro shop with an in-transit tracked order |
-| **"null" in tracking places (v1.107)** | ✅ Code live (new events are clean). ⚠️ The cleanup of the 10 saved rows runs in `runMigrations`, and **production does not run migrations on deploy**: run `npx vercel env run -e production -- npm run migrate:vercel` from `delayguard-app/`, then `SELECT location, count(*) FROM tracking_events GROUP BY 1` should show no ", null" |
+| **"null" in tracking places (v1.107)** | ✅ Live. `migrate:vercel` run 2026-12-14 ~03:10 UTC: 0 rows end in ", null" |
 | **Placeholders (v1.108)** | ✅ Removed: MinimalApp, EnhancedDashboard mock data, ErrorBoundary.enhanced, `useOrderActions` (fake CSV), `/monitoring/metrics/history` (404 live) |
 | **Monitoring (v1.109)** | ✅ `/monitoring/metrics`, `/status`, `/alerts`, `/performance`, `/diagnostics` return 401 live without `Bearer $CRON_SECRET`; invented request numbers removed |
 | **Neon compute** | ✅ Decided 2026-12-14 (Joonie): stay on Neon Free (100 compute hours/month) and run the sweeps every 30 minutes in one burst (v1.110) so the database sleeps between runs, about 60 hours a month [I]. Check the Neon project page's Usage after a few days: compute should grow by about 2 hours a day, not 6. Before more than a few active merchants, re-check: notification dispatch caps at 25 alerts per run (1,200 a day) |
 | **Upstash / SendGrid quotas** | [?] Upstash needs Joonie's sign-in; the SendGrid account is not under augustok87@gmail.com and the key is `mail.send` only. 10 emails sent in total so far |
-| **`SHIPENGINE_API_KEY`** | ⚠️ Still set in Vercel (Development, Preview, Production); no code reads it. Removal is a human step |
+| **`SHIPENGINE_API_KEY`** | ✅ Removed from Vercel (Development, Preview, Production) 2026-12-14; `/health` still 200. Not revoked at ShipEngine (free plan, unused) |
+| **Deploys migrate (v1.111)** | ✅ `npm run deploy` = `npm run migrate:production && npx vercel --prod --yes`: production migrations run first, and a failed migration stops the deploy. Pinned by `deploy-script.test.ts` |
 
 **Next, in order:**
 
 1. Confirm Neon compute is growing ~2 hours/day after v1.110 (Neon project → Usage).
-2. Run `migrate:vercel` once; confirm no ", null" rows; check #1003's panel.
-3. Make deploys run migrations (`npm run deploy` does not), so a fix that ships a data change is not half-deployed again. `.claude/rules/deploy.md` still names the nonexistent `db:migrate:vercel`.
+2. `.claude/rules/deploy.md` still names the nonexistent `db:migrate:vercel`; the real path is now `npm run deploy` (migrates, then deploys).
 4. Prove the carrier-delay rule in production with a real in-transit tracking number on a Pro dev order.
-5. Human steps: delete `SHIPENGINE_API_KEY`; an outside check (e.g. healthchecks.io) for Vercel Cron itself; read Upstash and SendGrid quotas.
+5. Human steps: an outside check (e.g. healthchecks.io) for Vercel Cron itself; read Upstash and SendGrid quotas.
 6. `parulkhullar.myshopify.com` (installed 2026-10-09) has no merchant email — real merchant or not is unknown.
 
-**Operational facts that cost time:** the Partners pricing page is reached from the listing editor (Distribution → Manage listing → English → Edit → Pricing details → **Manage**); every guessed URL 404s. Claude in Chrome can read and click the listing editor on `apps.shopify.com` once the site is allowed. The plan form auto-fills the handle from the name, so clear the field first. The auto-mode classifier blocks `vercel env rm` and production `migrate:vercel`; those are Joonie's commands.
+**Operational facts that cost time:** the Partners pricing page is reached from the listing editor (Distribution → Manage listing → English → Edit → Pricing details → **Manage**); every guessed URL 404s. Claude in Chrome can read and click the listing editor on `apps.shopify.com` once the site is allowed. The plan form auto-fills the handle from the name, so clear the field first. The auto-mode classifier blocks `vercel env rm` and production migrations unless Joonie's latest message names them; `vercel env rm` also needs Vercel's own `--confirm-name` step (`--yes` is not enough).
 
 ## Appendix A — Verified ground truth (do not re-verify; evidence @ `55cb3e66`, shopify.dev fetched 2026-07-21)
 
