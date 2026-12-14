@@ -16,7 +16,6 @@ const CONFIG = {
   srcDir: 'src',
   testDir: 'tests',
   requiredExports: [
-    'MinimalApp',
     'AnalyticsService',
     'Button',
     'Card',
@@ -28,7 +27,6 @@ const CONFIG = {
   maxFunctionLength: 50, // lines
   maxComponentLength: 200, // lines
   requiredTestFiles: [
-    'MinimalApp.test.tsx',
     'Button.test.tsx',
     'Card.test.tsx',
   ],

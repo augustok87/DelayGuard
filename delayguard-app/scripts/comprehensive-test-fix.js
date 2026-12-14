@@ -58,7 +58,6 @@ class ComprehensiveTestFixer {
       'src/components/tabs/DashboardTab/index.tsx',
       'src/components/tabs/AlertsTab/AlertCard.tsx',
       'src/components/tabs/AlertsTab/index.tsx',
-      'src/components/MinimalApp.tsx',
       'src/utils/logger.ts',
     ];
 
