@@ -23,7 +23,6 @@ const CONFIG = {
     // AnalyticsService.ts never existed in this tree.
     'src/services/merchant-api-service.ts',
     'src/types/index.ts',
-    'tests/unit/components/MinimalApp.test.tsx',
   ],
 };
 

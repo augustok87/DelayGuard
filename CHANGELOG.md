@@ -2,12 +2,28 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 14, 2026 (v1.107 — tracking events no longer show "null" as a place)
+**Last Updated**: December 14, 2026 (v1.108 — placeholders removed)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.108 (2026-12-14): Placeholders removed
+
+An audit of the code that pretends to work. What ships was measured from the production webpack build's module list, not from imports.
+
+- **Removed, never in the client bundle**: `MinimalApp.tsx` (simulated API calls), `EnhancedDashboard/` (mock data dashboard), `ErrorBoundary.enhanced.tsx` (fake "report bug" / "send to service"), with their tests and the `EnhancedDashboardProps` type.
+- **Removed, in the bundle but never called**: `useOrderActions` (its `exportOrders` waited a second and toasted "export completed" with no file). It shipped only through the `hooks/index.ts` re-export.
+- **Removed, live and public**: `GET /monitoring/metrics/history`, which answered with `Math.random()` CPU, memory and success-rate "history". No caller in the repo. Now 404.
+- **Kept**: the shipped `common/ErrorBoundary` logs the error and offers Try Again / Reload; nothing fake.
+- **Gate**: `quality-gates.js` no longer requires `MinimalApp.test.tsx` as a "required file".
+
+**RED first**: `monitoring-no-fake-history.test.ts` got 200 from the route before it was removed.
+
+**Not changed, open**: `MonitoringService.getApplicationStats` returns fixed numbers (1000 requests, 99%, 45 ms) that `/monitoring/metrics` and `/monitoring/performance` serve, and `/monitoring/diagnostics` is public.
+
+---
 
 ### v1.107 (2026-12-14): Tracking events no longer show "null" as a place
 

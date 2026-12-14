@@ -10,7 +10,6 @@ export { useToasts } from "./useToasts";
 
 // Business logic hooks
 export { useAlertActions } from "./useAlertActions";
-export { useOrderActions } from "./useOrderActions";
 export { useSettingsActions } from "./useSettingsActions";
 
 // Performance hooks

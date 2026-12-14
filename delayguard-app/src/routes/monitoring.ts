@@ -113,42 +113,6 @@ router.get("/alerts", async(ctx) => {
   }
 });
 
-// Metrics history endpoint
-router.get("/metrics/history", async(ctx) => {
-  try {
-    const hours = parseInt(ctx.query.hours as string) || 24;
-    const limit = parseInt(ctx.query.limit as string) || 100;
-
-    // This would typically fetch from a time-series database
-    // For now, return mock data
-    const history = Array.from({ length: limit }, (_, i) => ({
-      timestamp: new Date(Date.now() - (i * (hours * 60 * 60 * 1000)) / limit),
-      cpu: { usage: Math.random() * 100 },
-      memory: { percentage: Math.random() * 100 },
-      database: { queryTime: Math.random() * 1000 },
-      application: {
-        requests: { successRate: 95 + Math.random() * 5 },
-        responseTime: { average: 30 + Math.random() * 50 },
-      },
-    })).reverse();
-
-    ctx.body = {
-      success: true,
-      data: history,
-      timestamp: new Date().toISOString(),
-    };
-  } catch (error) {
-    ctx.status = 500;
-    ctx.body = {
-      success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Failed to get metrics history",
-    };
-  }
-});
-
 // Performance summary endpoint
 router.get("/performance", async(ctx) => {
   try {

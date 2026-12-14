@@ -158,11 +158,6 @@ const mockUseAlertActions = {
   dismissAlert: jest.fn(),
 };
 
-const mockUseOrderActions = {
-  trackOrder: jest.fn(),
-  viewOrderDetails: jest.fn(),
-};
-
 const mockUseSettingsActions = {
   saveSettings: jest.fn(),
   testDelayDetection: jest.fn(),
@@ -175,7 +170,6 @@ jest.mock('../../../src/hooks', () => ({
   useOrders: jest.fn(() => mockUseOrders),
   useSettings: jest.fn(() => mockUseSettings),
   useAlertActions: jest.fn(() => mockUseAlertActions),
-  useOrderActions: jest.fn(() => mockUseOrderActions),
   useSettingsActions: jest.fn(() => mockUseSettingsActions),
 }));
 
