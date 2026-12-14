@@ -37,7 +37,7 @@
  *    test that depends on backfilled data would be asserting against fixtures
  *    it wrote itself anyway.
  */
-import { newDb, IMemoryDb } from 'pg-mem';
+import { newDb, IMemoryDb, DataType } from 'pg-mem';
 
 let memDb: IMemoryDb | null = null;
 let migrating = false;
@@ -68,6 +68,22 @@ export function createMemPg(): { Pool: unknown; Client: unknown; default: unknow
   const db = newDb();
   memDb = db;
   skippedBackfills.length = 0;
+
+  // Postgres built-ins pg-mem lacks, with Postgres' meaning. Production SQL
+  // stays as written; only the test engine learns the function (v1.107).
+  db.public.registerFunction({
+    name: 'length',
+    args: [DataType.text],
+    returns: DataType.integer,
+    implementation: (value: string) => value.length,
+  });
+  db.public.registerFunction({
+    name: 'left',
+    args: [DataType.text, DataType.integer],
+    returns: DataType.text,
+    implementation: (value: string, count: number) =>
+      count >= 0 ? value.slice(0, count) : value.slice(0, Math.max(0, value.length + count)),
+  });
 
   db.registerLanguage('plpgsql', ({ code }) => {
     const statements = code.match(/ALTER TABLE[\s\S]*?;/gi) ?? [];

@@ -2,12 +2,24 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 13, 2026 (v1.106 — the carrier-delay rule runs, proven end to end)
+**Last Updated**: December 14, 2026 (v1.107 — tracking events no longer show "null" as a place)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.107 (2026-12-14): Tracking events no longer show "null" as a place
+
+Checked live after v1.104–v1.106 deployed: the Orders panel for dev order #1003 listed its 11 DHL events, but 10 read "Capital Federal-Arg, null", "Miami Gateway, null" and so on. DHL sends a city with no state, and the EasyPost mapper joined the two with a template string, so a missing state became the word "null" (or "undefined" when the field was absent).
+
+- **Fix**: `mapEvents` joins only the parts that exist: "Miami Gateway", "Louisville, KY", "KY", or no place at all.
+- **Saved rows**: `runMigrations` calls the new `cleanTrackingLocations`, which strips a trailing ", null" from `tracking_events.location`. A rerun matches nothing. Previewed read-only against production: the 10 rows become exactly the city names.
+- **Tests**: `carrier-event-location.test.ts` (mapper, 5 cases) and `tracking-event-location-cleanup.test.ts` (real SQL: cleans only ", null" rows, idempotent, and runs inside `runMigrations`). The pg-mem helper now knows Postgres' `LENGTH` and `LEFT`, so the production SQL runs as written.
+
+**RED first**: the mapper tests returned "Miami Gateway, null" and "Buenos Aires-Arg, undefined"; the cleanup tests failed against a do-nothing stub (0 rows changed, not called by `runMigrations`).
+
+---
 
 ### v1.106 (2026-12-13): The carrier-delay rule runs, proven end to end
 

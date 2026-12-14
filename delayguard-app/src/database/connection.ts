@@ -570,6 +570,9 @@ export async function runMigrations(): Promise<void> {
       )
     `);
 
+    // v1.107: events saved before the mapper fix read "Miami Gateway, null".
+    await cleanTrackingLocations(client);
+
     // Create indexes for performance
     await client.query(`
       CREATE INDEX IF NOT EXISTS idx_orders_shop_id ON orders(shop_id);
@@ -600,4 +603,21 @@ export async function runMigrations(): Promise<void> {
   }
 }
 
+/**
+ * Drop the literal ", null" the pre-v1.107 EasyPost mapper wrote when a
+ * carrier sent a city with no state. Idempotent: a rerun matches nothing.
+ * Returns how many rows it changed.
+ */
+export async function cleanTrackingLocations(db: {
+  query: (sql: string) => Promise<{ rowCount: number | null }>;
+}): Promise<number> {
+  const result = await db.query(`
+    UPDATE tracking_events
+       SET location = LEFT(location, LENGTH(location) - LENGTH(', null'))
+     WHERE location LIKE '%, null'
+  `);
+  return result.rowCount ?? 0;
+}
+
 export { pool };
+
