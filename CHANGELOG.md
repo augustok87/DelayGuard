@@ -2,12 +2,22 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 14, 2026 (v1.110 — sweeps every 30 minutes so the database can sleep)
+**Last Updated**: December 14, 2026 (v1.111 — `npm run deploy` runs the production migrations first)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.111 (2026-12-14): `npm run deploy` runs the production migrations first
+
+Vercel does not run migrations and `setupDatabase()` deliberately skips them, so v1.107's cleanup of saved "City, null" rows sat unapplied after its deploy until `migrate:vercel` was run by hand.
+
+- **`deploy`**: `npm run migrate:production && npx vercel --prod --yes`. Migrations are additive, so running them before the new code is safe for the code still serving; `&&` stops the deploy if a migration fails.
+- **`migrate:production`** (new): `npx vercel env run -e production -- npm run migrate:vercel`, which loads production's `DATABASE_URL` from Vercel in memory.
+- **Test**: `deploy-script.test.ts` pins both scripts. RED first: 2 of 3 cases failed on the old `deploy`.
+
+---
 
 ### v1.110 (2026-12-14): Sweeps every 30 minutes so the database can sleep
 
