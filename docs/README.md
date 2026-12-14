@@ -25,8 +25,8 @@ Once GitHub Pages is enabled, these documents will be accessible at:
 ## 📄 Files
 
 - **index.html** - Landing page with links to legal documents
-- **privacy-policy.html** - Complete privacy policy (15 sections, GDPR compliant)
-- **terms-of-service.html** - Complete terms of service (17 sections)
+- **privacy-policy.html** - Redirect to the live policy at https://delayguard-api.vercel.app/legal/privacy-policy (v1.105)
+- **terms-of-service.html** - Redirect to the live terms at https://delayguard-api.vercel.app/legal/terms-of-service (v1.105)
 - **README.md** - This file
 
 ## 🎨 Design

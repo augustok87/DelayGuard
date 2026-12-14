@@ -201,6 +201,23 @@ describe('EmailService merchant warehouse email (v1.95)', () => {
     expect(msg.text).toContain(link);
   });
 
+  // v1.105: guest orders store the literal "Unknown" (customer_name is NOT
+  // NULL); the email read "Order #1003 from Unknown".
+  it.each(['Unknown', '', '  '])('leaves out "from …" when the customer name is %p', async name => {
+    const msg = await sendMerchant(realOrder({ customerName: name }));
+
+    expect(msg.text).toContain('Order #DG1001 has been waiting to ship');
+    expect(msg.text).not.toMatch(/ from (Unknown|your customer)/);
+    expect(msg.html).not.toMatch(/ from (Unknown|your customer)/);
+  });
+
+  // Passes in both states: a real name still appears.
+  it('names the customer when the order has one', async() => {
+    const msg = await sendMerchant(realOrder({ customerName: 'Ada Lovelace' }));
+
+    expect(msg.text).toContain('Order #DG1001 from Ada Lovelace has been waiting to ship');
+  });
+
   it('escapes names so a customer name cannot inject HTML', async() => {
     const msg = await sendMerchant(realOrder({ customerName: '<b>Eve</b>' }));
 

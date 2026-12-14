@@ -72,6 +72,15 @@ function mapPriorityLevel(value: unknown): DelayAlert["priorityLevel"] {
 }
 
 /** Map one snake_case AlertRow (plus optional Phase 2.1 columns) to a DelayAlert. */
+/**
+ * Guest orders store the literal "Unknown" (customer_name is NOT NULL);
+ * show what Shopify's admin shows instead (v1.105).
+ */
+function customerNameOf(value: unknown): string {
+  const name = toOptionalString(value)?.trim();
+  return name && name !== "Unknown" ? name : "No customer";
+}
+
 export function mapAlertRow(row: unknown): DelayAlert | null {
   const record = asRecord(row);
   if (!record) return null;
@@ -87,7 +96,7 @@ export function mapAlertRow(row: unknown): DelayAlert | null {
       toOptionalString(record.order_number) ??
       toIdString(record.order_id) ??
       id,
-    customerName: toOptionalString(record.customer_name) ?? "Unknown customer",
+    customerName: customerNameOf(record.customer_name),
     delayDays: toNumber(record.estimated_delay_days) ?? 0,
     status: mapAlertStatus(record.status),
     createdAt: toOptionalString(record.created_at) ?? "",
@@ -183,7 +192,7 @@ export function mapOrderRow(row: unknown): Order | null {
   const order: Order = {
     id,
     orderNumber: toOptionalString(record.order_number) ?? id,
-    customerName: toOptionalString(record.customer_name) ?? "Unknown customer",
+    customerName: customerNameOf(record.customer_name),
     status: mapOrderStatus(record.fulfillment_status, record.tracking_status),
     createdAt: toOptionalString(record.created_at) ?? "",
   };

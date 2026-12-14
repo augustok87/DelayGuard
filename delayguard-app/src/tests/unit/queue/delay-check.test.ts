@@ -241,6 +241,19 @@ describe('processDelayCheck — notification routing matrix (E3, v1.19 rules)', 
     });
   });
 
+  // v1.105: BullMQ does not run on Vercel, so this enqueue throws there. The
+  // alert row is already written and the DB-driven notification sweep sends
+  // it; the throw only logged the order as failed and skipped its timestamp.
+  it('finishes the check when the notification queue does not exist (Vercel)', async() => {
+    wireQuery(makeOrderRow(), [{ tracking_url: 'https://carrier-portal.test/track/XYZ' }]);
+    mockCheckWarehouseDelay.mockResolvedValue(WAREHOUSE_RESULT);
+    mockAddNotificationJob.mockRejectedValueOnce(new Error('Notification queue not initialized'));
+
+    await expect(processDelayCheck(makeJob())).resolves.toBeUndefined();
+
+    expect(mockQuery.mock.calls.some(([sql]) => /UPDATE orders SET updated_at/.test(String(sql)))).toBe(true);
+  });
+
   it('CARRIER delay → enqueues a customer-routed payload, field by field, with NO merchant contact', async() => {
     wireQuery(makeOrderRow(), []);
     checkForDelaysMock.mockResolvedValue(CARRIER_RESULT);

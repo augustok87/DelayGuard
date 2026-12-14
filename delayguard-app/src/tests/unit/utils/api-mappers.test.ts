@@ -219,6 +219,12 @@ describe("mapOrderRow", () => {
     });
   });
 
+  // v1.105: guest orders store "Unknown"; Shopify's admin says "No customer".
+  it("shows No customer for a guest order", () => {
+    expect(mapOrderRow({ ...wireOrder, customer_name: "Unknown" })?.customerName).toBe("No customer");
+    expect(mapOrderRow({ ...wireOrder, customer_name: null })?.customerName).toBe("No customer");
+  });
+
   it("passes a delivered fulfillment through", () => {
     expect(mapOrderRow({ ...wireOrder, fulfillment_status: "delivered" })?.status).toBe("delivered");
   });
