@@ -25,6 +25,16 @@ jest.mock('../../../components/tabs/OrdersTab/OrderCard', () => ({
   ),
 }));
 
+// Mock the details panel; its own behavior is covered in OrderDetailsModal.test.tsx.
+jest.mock('../../../components/tabs/OrdersTab/OrderDetailsModal', () => ({
+  OrderDetailsModal: ({ orderId, onClose }: any) =>
+    orderId ? (
+      <div data-testid="order-details" data-order-id={orderId}>
+        <button onClick={onClose}>Close details</button>
+      </div>
+    ) : null,
+}));
+
 // Mock Card component
 jest.mock('../../../components/ui/Card', () => ({
   Card: ({ title, subtitle, children }: any) => (
@@ -37,7 +47,6 @@ jest.mock('../../../components/ui/Card', () => ({
 }));
 
 describe('OrdersTab Component', () => {
-  const mockOnOrderAction = jest.fn();
 
   // Test data factory
   const createOrder = (id: string, status: 'processing' | 'shipped' | 'delivered'): Order => ({
@@ -64,13 +73,9 @@ describe('OrdersTab Component', () => {
     createOrder('8', 'delivered'),
   ];
 
-  beforeEach(() => {
-    mockOnOrderAction.mockClear();
-  });
-
   describe('Loading State', () => {
     it('should render loading state when loading is true', () => {
-      render(<OrdersTab orders={[]} loading={true} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={[]} loading={true} />);
 
       expect(screen.getByText('Recent Orders')).toBeInTheDocument();
       // Use getAllByText since "Loading orders..." appears twice (subtitle + content)
@@ -79,7 +84,7 @@ describe('OrdersTab Component', () => {
     });
 
     it('should not render SegmentedControl when loading', () => {
-      render(<OrdersTab orders={mockOrders} loading={true} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={mockOrders} loading={true} />);
 
       // SegmentedControl buttons should not exist
       expect(screen.queryByText('Processing')).not.toBeInTheDocument();
@@ -90,7 +95,7 @@ describe('OrdersTab Component', () => {
 
   describe('Empty State (No Orders)', () => {
     it('should render empty state when no orders exist', () => {
-      render(<OrdersTab orders={[]} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={[]} loading={false} />);
 
       expect(screen.getByText('Recent Orders')).toBeInTheDocument();
       expect(screen.getByText('No orders found')).toBeInTheDocument();
@@ -98,7 +103,7 @@ describe('OrdersTab Component', () => {
     });
 
     it('should not render SegmentedControl when no orders', () => {
-      render(<OrdersTab orders={[]} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={[]} loading={false} />);
 
       expect(screen.queryByText('Processing')).not.toBeInTheDocument();
       expect(screen.queryByText('Shipped')).not.toBeInTheDocument();
@@ -107,7 +112,7 @@ describe('OrdersTab Component', () => {
 
   describe('SegmentedControl Rendering', () => {
     it('should render SegmentedControl with all 3 options', () => {
-      render(<OrdersTab orders={mockOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={mockOrders} loading={false} />);
 
       expect(screen.getByText('Processing')).toBeInTheDocument();
       expect(screen.getByText('Shipped')).toBeInTheDocument();
@@ -115,7 +120,7 @@ describe('OrdersTab Component', () => {
     });
 
     it('should show correct badge counts for each status', () => {
-      render(<OrdersTab orders={mockOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={mockOrders} loading={false} />);
 
       // Processing: 2 orders
       const processingButton = screen.getByText('Processing').closest('button');
@@ -131,7 +136,7 @@ describe('OrdersTab Component', () => {
     });
 
     it('should default to Shipped tab selected', () => {
-      render(<OrdersTab orders={mockOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={mockOrders} loading={false} />);
 
       const shippedButton = screen.getByText('Shipped').closest('button');
       expect(shippedButton).toHaveAttribute('aria-pressed', 'true');
@@ -140,20 +145,20 @@ describe('OrdersTab Component', () => {
 
   describe('Filter Summary Text', () => {
     it('should display correct summary for shipped orders (plural)', () => {
-      render(<OrdersTab orders={mockOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={mockOrders} loading={false} />);
 
       expect(screen.getByText('Showing 4 shipped orders')).toBeInTheDocument();
     });
 
     it('should display correct summary for single order (singular)', () => {
       const singleOrder = [createOrder('1', 'shipped')];
-      render(<OrdersTab orders={singleOrder} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={singleOrder} loading={false} />);
 
       expect(screen.getByText('Showing 1 shipped order')).toBeInTheDocument();
     });
 
     it('should update summary when switching tabs', () => {
-      render(<OrdersTab orders={mockOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={mockOrders} loading={false} />);
 
       // Initially shows shipped orders
       expect(screen.getByText('Showing 4 shipped orders')).toBeInTheDocument();
@@ -170,7 +175,7 @@ describe('OrdersTab Component', () => {
 
   describe('Tab Filtering Behavior', () => {
     it('should show only shipped orders by default', () => {
-      render(<OrdersTab orders={mockOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={mockOrders} loading={false} />);
 
       // Should show 4 shipped orders
       expect(screen.getByTestId('order-card-3')).toBeInTheDocument();
@@ -186,7 +191,7 @@ describe('OrdersTab Component', () => {
     });
 
     it('should show only processing orders when Processing tab clicked', () => {
-      render(<OrdersTab orders={mockOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={mockOrders} loading={false} />);
 
       // Click Processing tab
       fireEvent.click(screen.getByText('Processing'));
@@ -202,7 +207,7 @@ describe('OrdersTab Component', () => {
     });
 
     it('should show only delivered orders when Delivered tab clicked', () => {
-      render(<OrdersTab orders={mockOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={mockOrders} loading={false} />);
 
       // Click Delivered tab
       fireEvent.click(screen.getByText('Delivered'));
@@ -217,7 +222,7 @@ describe('OrdersTab Component', () => {
     });
 
     it('should switch between tabs correctly', () => {
-      render(<OrdersTab orders={mockOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={mockOrders} loading={false} />);
 
       // Start with Shipped (default)
       expect(screen.getByTestId('order-card-3')).toBeInTheDocument();
@@ -242,7 +247,7 @@ describe('OrdersTab Component', () => {
 
   describe('OrderCard Integration', () => {
     it('should render OrderCard for each filtered order', () => {
-      render(<OrdersTab orders={mockOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={mockOrders} loading={false} />);
 
       // Should render 4 OrderCards (shipped orders)
       const orderCards = screen.getAllByText(/Order: #/);
@@ -250,7 +255,7 @@ describe('OrdersTab Component', () => {
     });
 
     it('should pass correct variant prop to OrderCard based on active tab', () => {
-      render(<OrdersTab orders={mockOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={mockOrders} loading={false} />);
 
       // Shipped tab - cards should have variant="shipped"
       expect(screen.getByTestId('order-card-3')).toHaveAttribute('data-variant', 'shipped');
@@ -264,14 +269,45 @@ describe('OrdersTab Component', () => {
       expect(screen.getByTestId('order-card-7')).toHaveAttribute('data-variant', 'delivered');
     });
 
-    it('should call onOrderAction when order action triggered', () => {
-      render(<OrdersTab orders={mockOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+    // v1.104: both actions used to call placeholder toasts.
+    it('opens the details panel for the order whose View was clicked', () => {
+      render(<OrdersTab orders={mockOrders} loading={false} />);
 
-      // Click Track button on first shipped order
-      const trackButtons = screen.getAllByText('Track');
-      fireEvent.click(trackButtons[0]);
+      expect(screen.queryByTestId('order-details')).not.toBeInTheDocument();
+      fireEvent.click(screen.getAllByText('View')[0]);
 
-      expect(mockOnOrderAction).toHaveBeenCalledWith('3', 'track');
+      expect(screen.getByTestId('order-details')).toHaveAttribute('data-order-id', '3');
+    });
+
+    it('closes the details panel', () => {
+      render(<OrdersTab orders={mockOrders} loading={false} />);
+      fireEvent.click(screen.getAllByText('View')[0]);
+
+      fireEvent.click(screen.getByText('Close details'));
+
+      expect(screen.queryByTestId('order-details')).not.toBeInTheDocument();
+    });
+
+    it('opens the carrier\'s tracking page in a new tab on Track', () => {
+      const open = jest.spyOn(window, 'open').mockReturnValue(null);
+      const withLink = mockOrders.map(o => (o.id === '3' ? { ...o, trackingUrl: 'https://dhl.example/t' } : o));
+      render(<OrdersTab orders={withLink} loading={false} />);
+
+      fireEvent.click(screen.getAllByText('Track')[0]);
+
+      expect(open).toHaveBeenCalledWith('https://dhl.example/t', '_blank', 'noopener,noreferrer');
+      open.mockRestore();
+    });
+
+    it('opens the details panel on Track when the carrier gave no link', () => {
+      const open = jest.spyOn(window, 'open').mockReturnValue(null);
+      render(<OrdersTab orders={mockOrders} loading={false} />);
+
+      fireEvent.click(screen.getAllByText('Track')[0]);
+
+      expect(open).not.toHaveBeenCalled();
+      expect(screen.getByTestId('order-details')).toHaveAttribute('data-order-id', '3');
+      open.mockRestore();
     });
   });
 
@@ -282,7 +318,7 @@ describe('OrdersTab Component', () => {
         createOrder('7', 'delivered'),
       ];
 
-      render(<OrdersTab orders={ordersWithoutProcessing} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={ordersWithoutProcessing} loading={false} />);
 
       // Click Processing tab
       fireEvent.click(screen.getByText('Processing'));
@@ -298,7 +334,7 @@ describe('OrdersTab Component', () => {
         createOrder('7', 'delivered'),
       ];
 
-      render(<OrdersTab orders={ordersWithoutShipped} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={ordersWithoutShipped} loading={false} />);
 
       // v1.32: Icon is now SVG (decorative with aria-hidden), so we only check text
       // Default is Shipped tab
@@ -312,7 +348,7 @@ describe('OrdersTab Component', () => {
         createOrder('3', 'shipped'),
       ];
 
-      render(<OrdersTab orders={ordersWithoutDelivered} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={ordersWithoutDelivered} loading={false} />);
 
       // Click Delivered tab
       fireEvent.click(screen.getByText('Delivered'));
@@ -325,7 +361,7 @@ describe('OrdersTab Component', () => {
     it('should show correct empty state icons for each tab', () => {
       const emptyOrders = [createOrder('3', 'shipped')]; // Only 1 shipped, rest empty
 
-      render(<OrdersTab orders={emptyOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={emptyOrders} loading={false} />);
 
       // v1.32: Icons are now SVG (decorative with aria-hidden), so we check text content instead
       // Processing tab - should show empty state
@@ -349,7 +385,7 @@ describe('OrdersTab Component', () => {
         createOrder('4', 'shipped'),
       ];
 
-      render(<OrdersTab orders={onlyShippedOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={onlyShippedOrders} loading={false} />);
 
       // Shipped should show 2
       const shippedButton = screen.getByText('Shipped').closest('button');
@@ -365,7 +401,7 @@ describe('OrdersTab Component', () => {
 
     it('should update badge counts when orders prop changes', () => {
       const { rerender } = render(
-        <OrdersTab orders={mockOrders} loading={false} onOrderAction={mockOnOrderAction} />,
+        <OrdersTab orders={mockOrders} loading={false} />,
       );
 
       // Initial counts: 2 processing, 4 shipped, 2 delivered
@@ -380,7 +416,7 @@ describe('OrdersTab Component', () => {
         createOrder('4', 'delivered'),
       ];
 
-      rerender(<OrdersTab orders={updatedOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      rerender(<OrdersTab orders={updatedOrders} loading={false} />);
 
       // New counts: 1 processing, 0 shipped, 3 delivered
       const processingButton = screen.getByText('Processing').closest('button');
@@ -403,14 +439,14 @@ describe('OrdersTab Component', () => {
         createOrder('4', 'shipped'),
       ];
 
-      render(<OrdersTab orders={allShippedOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={allShippedOrders} loading={false} />);
 
       expect(screen.getByText('Showing 4 shipped orders')).toBeInTheDocument();
       expect(screen.getAllByText(/Order: #/)).toHaveLength(4);
     });
 
     it('should handle rapid tab switching', () => {
-      render(<OrdersTab orders={mockOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={mockOrders} loading={false} />);
 
       // Rapidly switch between tabs
       fireEvent.click(screen.getByText('Processing'));
@@ -431,7 +467,7 @@ describe('OrdersTab Component', () => {
         createOrder('3', 'delivered'),
       ];
 
-      render(<OrdersTab orders={oneEachOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={oneEachOrders} loading={false} />);
 
       // Check Shipped (singular)
       expect(screen.getByText('Showing 1 shipped order')).toBeInTheDocument();
@@ -447,7 +483,7 @@ describe('OrdersTab Component', () => {
 
     it('should filter correctly when orders prop updates while on different tab', () => {
       const { rerender } = render(
-        <OrdersTab orders={mockOrders} loading={false} onOrderAction={mockOnOrderAction} />,
+        <OrdersTab orders={mockOrders} loading={false} />,
       );
 
       // Switch to Processing tab
@@ -461,7 +497,7 @@ describe('OrdersTab Component', () => {
         createOrder('10', 'processing'),
       ];
 
-      rerender(<OrdersTab orders={updatedOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      rerender(<OrdersTab orders={updatedOrders} loading={false} />);
 
       // Should still be on Processing tab, showing 4 processing orders
       expect(screen.getByText('Showing 4 processing orders')).toBeInTheDocument();
@@ -473,7 +509,7 @@ describe('OrdersTab Component', () => {
 
   describe('Accessibility', () => {
     it('should maintain focus on SegmentedControl when switching tabs', () => {
-      render(<OrdersTab orders={mockOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={mockOrders} loading={false} />);
 
       const processingButton = screen.getByText('Processing').closest('button');
 
@@ -486,7 +522,7 @@ describe('OrdersTab Component', () => {
     });
 
     it('should have proper aria-pressed attributes on tab buttons', () => {
-      render(<OrdersTab orders={mockOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+      render(<OrdersTab orders={mockOrders} loading={false} />);
 
       // Shipped should be pressed (default)
       const shippedButton = screen.getByText('Shipped').closest('button');
@@ -508,7 +544,7 @@ describe('OrdersTab Component', () => {
   describe('v1.32: Lucide Icon Integration - Empty State Icons', () => {
     describe('Initial Empty State Icon (No Orders)', () => {
       it('should render SVG icon when no orders exist', () => {
-        const { container } = render(<OrdersTab orders={[]} loading={false} onOrderAction={mockOnOrderAction} />);
+        const { container } = render(<OrdersTab orders={[]} loading={false} />);
 
         // Should have Lucide SVG icon (Package) in initial empty state
         const emptyStateIcon = container.querySelector('[class*="emptyStateIcon"] svg');
@@ -517,7 +553,7 @@ describe('OrdersTab Component', () => {
       });
 
       it('should not contain emoji in initial empty state', () => {
-        const { container } = render(<OrdersTab orders={[]} loading={false} onOrderAction={mockOnOrderAction} />);
+        const { container } = render(<OrdersTab orders={[]} loading={false} />);
 
         const emptyStateIcon = container.querySelector('[class*="emptyStateIcon"]');
         // Should NOT contain package emoji 📦
@@ -525,7 +561,7 @@ describe('OrdersTab Component', () => {
       });
 
       it('should have aria-hidden="true" on initial empty state SVG icon', () => {
-        const { container } = render(<OrdersTab orders={[]} loading={false} onOrderAction={mockOnOrderAction} />);
+        const { container } = render(<OrdersTab orders={[]} loading={false} />);
 
         const emptyStateIcon = container.querySelector('[class*="emptyStateIcon"] svg');
         expect(emptyStateIcon).toHaveAttribute('aria-hidden', 'true');
@@ -539,7 +575,7 @@ describe('OrdersTab Component', () => {
       }));
 
       it('should render SVG icon for no processing orders', () => {
-        const { container } = render(<OrdersTab orders={allShippedOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+        const { container } = render(<OrdersTab orders={allShippedOrders} loading={false} />);
 
         // Switch to Processing tab
         const processingButton = screen.getByText('Processing').closest('button');
@@ -551,7 +587,7 @@ describe('OrdersTab Component', () => {
       });
 
       it('should not contain emoji in no processing orders message', () => {
-        const { container } = render(<OrdersTab orders={allShippedOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+        const { container } = render(<OrdersTab orders={allShippedOrders} loading={false} />);
 
         // Switch to Processing tab
         const processingButton = screen.getByText('Processing').closest('button');
@@ -563,7 +599,7 @@ describe('OrdersTab Component', () => {
       });
 
       it('should maintain accessible empty state text on Processing tab', () => {
-        render(<OrdersTab orders={allShippedOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+        render(<OrdersTab orders={allShippedOrders} loading={false} />);
 
         // Switch to Processing tab
         const processingButton = screen.getByText('Processing').closest('button');
@@ -580,7 +616,7 @@ describe('OrdersTab Component', () => {
       }));
 
       it('should render SVG icon for no shipped orders', () => {
-        const { container } = render(<OrdersTab orders={allProcessingOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+        const { container } = render(<OrdersTab orders={allProcessingOrders} loading={false} />);
 
         // Shipped tab is default, but all orders are processing, so should show empty state
         const emptyStateIcon = container.querySelector('[class*="emptyStateIcon"] svg');
@@ -588,7 +624,7 @@ describe('OrdersTab Component', () => {
       });
 
       it('should not contain emoji in no shipped orders message', () => {
-        const { container } = render(<OrdersTab orders={allProcessingOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+        const { container } = render(<OrdersTab orders={allProcessingOrders} loading={false} />);
 
         const emptyState = container.querySelector('[class*="emptyState"]');
         // Should NOT contain truck emoji 🚚
@@ -596,7 +632,7 @@ describe('OrdersTab Component', () => {
       });
 
       it('should maintain accessible empty state text on Shipped tab', () => {
-        render(<OrdersTab orders={allProcessingOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+        render(<OrdersTab orders={allProcessingOrders} loading={false} />);
 
         expect(screen.getByText('No shipped orders')).toBeInTheDocument();
       });
@@ -609,7 +645,7 @@ describe('OrdersTab Component', () => {
       }));
 
       it('should render SVG icon for no delivered orders', () => {
-        const { container } = render(<OrdersTab orders={allProcessingOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+        const { container } = render(<OrdersTab orders={allProcessingOrders} loading={false} />);
 
         // Switch to Delivered tab
         const deliveredButton = screen.getByText('Delivered').closest('button');
@@ -621,7 +657,7 @@ describe('OrdersTab Component', () => {
       });
 
       it('should not contain emoji in no delivered orders message', () => {
-        const { container } = render(<OrdersTab orders={allProcessingOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+        const { container } = render(<OrdersTab orders={allProcessingOrders} loading={false} />);
 
         // Switch to Delivered tab
         const deliveredButton = screen.getByText('Delivered').closest('button');
@@ -633,7 +669,7 @@ describe('OrdersTab Component', () => {
       });
 
       it('should maintain accessible empty state text on Delivered tab', () => {
-        render(<OrdersTab orders={allProcessingOrders} loading={false} onOrderAction={mockOnOrderAction} />);
+        render(<OrdersTab orders={allProcessingOrders} loading={false} />);
 
         // Switch to Delivered tab
         const deliveredButton = screen.getByText('Delivered').closest('button');
@@ -645,7 +681,7 @@ describe('OrdersTab Component', () => {
 
     describe('Icon Styling Consistency', () => {
       it('should apply consistent size to empty state icons', () => {
-        const { container } = render(<OrdersTab orders={[]} loading={false} onOrderAction={mockOnOrderAction} />);
+        const { container } = render(<OrdersTab orders={[]} loading={false} />);
 
         const emptyStateIcon = container.querySelector('[class*="emptyStateIcon"] svg');
         // Lucide icons should have width/height attributes
@@ -654,7 +690,7 @@ describe('OrdersTab Component', () => {
       });
 
       it('should apply currentColor to empty state SVG icons for theming', () => {
-        const { container } = render(<OrdersTab orders={[]} loading={false} onOrderAction={mockOnOrderAction} />);
+        const { container } = render(<OrdersTab orders={[]} loading={false} />);
 
         const emptyStateIcon = container.querySelector('[class*="emptyStateIcon"] svg');
         // Lucide icons use currentColor for stroke

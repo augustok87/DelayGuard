@@ -6,44 +6,6 @@ export const useOrderActions = () => {
   const { updateOrder, deleteOrder } = useOrders();
   const { showSuccessToast, showErrorToast, showInfoToast } = useToasts();
 
-  const trackOrder = useCallback(
-    async(_orderId: string) => {
-      try {
-        // In a real app, this would open tracking in a new window or modal
-        showInfoToast("Opening tracking information...");
-
-        // Simulate tracking action
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-
-        showSuccessToast("Tracking information opened!");
-        return { success: true };
-      } catch (error) {
-        showErrorToast("Failed to open tracking information");
-        return { success: false, error: "Failed to open tracking information" };
-      }
-    },
-    [showInfoToast, showSuccessToast, showErrorToast],
-  );
-
-  const viewOrderDetails = useCallback(
-    async(_orderId: string) => {
-      try {
-        // In a real app, this would open order details in a modal or new page
-        showInfoToast("Loading order details...");
-
-        // Simulate loading order details
-        await new Promise((resolve) => setTimeout(resolve, 500));
-
-        showSuccessToast("Order details loaded!");
-        return { success: true };
-      } catch (error) {
-        showErrorToast("Failed to load order details");
-        return { success: false, error: "Failed to load order details" };
-      }
-    },
-    [showInfoToast, showSuccessToast, showErrorToast],
-  );
-
   const updateOrderStatus = useCallback(
     async(orderId: string, status: string) => {
       try {
@@ -151,8 +113,6 @@ export const useOrderActions = () => {
   );
 
   return {
-    trackOrder,
-    viewOrderDetails,
     updateOrderStatus,
     addTrackingNumber,
     deleteOrder: deleteOrderPermanently,

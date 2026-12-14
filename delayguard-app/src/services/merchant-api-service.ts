@@ -106,6 +106,29 @@ export interface OrderRow {
   updated_at: string;
   alert_count: string;
   last_alert_at: string | null;
+  tracking_status: string | null;
+  tracking_number: string | null;
+  carrier_code: string | null;
+  tracking_url: string | null;
+}
+
+export interface OrderTrackingEvent {
+  timestamp: string;
+  status: string;
+  description: string;
+  location: string | null;
+}
+
+/** One order's carrier tracking, for the Orders screen's details panel. */
+export interface OrderTracking {
+  orderId: string;
+  orderNumber: string;
+  customerName: string | null;
+  trackingStatus: string | null;
+  trackingNumber: string | null;
+  carrier: string | null;
+  trackingUrl: string | null;
+  events: OrderTrackingEvent[];
 }
 
 export interface AppSettingsRow {
@@ -265,11 +288,23 @@ export class MerchantApiService {
            o.created_at,
            o.updated_at,
            COUNT(da.id) as alert_count,
-           MAX(da.created_at) as last_alert_at
+           MAX(da.created_at) as last_alert_at,
+           o.tracking_status,
+           f.tracking_number,
+           f.carrier_code,
+           f.tracking_url
          FROM orders o
          LEFT JOIN delay_alerts da ON da.order_id = o.id
+         -- The latest fulfillment that carries tracking (v1.104).
+         LEFT JOIN (
+           SELECT order_id, MAX(id) AS fulfillment_id
+             FROM fulfillments
+            WHERE tracking_number IS NOT NULL
+            GROUP BY order_id
+         ) lf ON lf.order_id = o.id
+         LEFT JOIN fulfillments f ON f.id = lf.fulfillment_id
          WHERE o.shop_id = $1
-         GROUP BY o.id
+         GROUP BY o.id, o.tracking_status, f.tracking_number, f.carrier_code, f.tracking_url
          ORDER BY o.created_at DESC
          LIMIT $2`,
         [shopId, limit],
@@ -283,6 +318,71 @@ export class MerchantApiService {
       );
       throw error;
     }
+  }
+
+  /**
+   * One order's carrier tracking and events, or null when the order does not
+   * exist or belongs to another shop (the caller answers 404 either way).
+   */
+  async getOrderTracking(
+    shopDomain: string,
+    orderId: string,
+  ): Promise<OrderTracking | null> {
+    const shopId = await this.resolveShopId(shopDomain);
+    const orders = await query<{
+      id: string;
+      order_number: string;
+      customer_name: string | null;
+      tracking_status: string | null;
+    }>(
+      `SELECT id, order_number, customer_name, tracking_status
+         FROM orders WHERE id = $1 AND shop_id = $2`,
+      [orderId, shopId],
+    );
+    if (orders.length === 0) {
+      return null;
+    }
+    const order = orders[0];
+    const fulfillments = await query<{
+      tracking_number: string;
+      carrier_code: string | null;
+      tracking_url: string | null;
+    }>(
+      `SELECT tracking_number, carrier_code, tracking_url
+         FROM fulfillments
+        WHERE order_id = $1 AND tracking_number IS NOT NULL
+        ORDER BY id DESC
+        LIMIT 1`,
+      [orderId],
+    );
+    const events = await query<{
+      timestamp: Date | string;
+      status: string;
+      description: string;
+      location: string | null;
+    }>(
+      `SELECT timestamp, status, description, location
+         FROM tracking_events
+        WHERE order_id = $1
+        ORDER BY timestamp DESC`,
+      [orderId],
+    );
+    const f = fulfillments[0];
+    return {
+      orderId: String(order.id),
+      orderNumber: order.order_number,
+      customerName: order.customer_name,
+      trackingStatus: order.tracking_status,
+      trackingNumber: f?.tracking_number ?? null,
+      carrier: f?.carrier_code ?? null,
+      trackingUrl: f?.tracking_url ?? null,
+      events: events.map(e => ({
+        timestamp: new Date(e.timestamp).toISOString(),
+        status: e.status,
+        description: e.description,
+        location: e.location,
+      })),
+    };
   }
 
   async getSettings(shopDomain: string): Promise<AppSettingsRow> {

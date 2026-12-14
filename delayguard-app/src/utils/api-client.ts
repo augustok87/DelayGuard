@@ -1,5 +1,6 @@
 import { logger } from "./logger";
 import type { CdnAppBridge } from "../types/app-bridge";
+import type { OrderTracking } from "../types";
 
 /**
  * Authenticated API Client for Shopify Embedded Apps
@@ -171,6 +172,14 @@ class ApiClient {
   async getOrders(limit?: number) {
     const query = limit ? `?limit=${limit}` : "";
     return this.request<unknown[]>(`/orders${query}`);
+  }
+
+  /**
+   * GET /api/orders/:id/tracking
+   * One order's carrier tracking and events (v1.104).
+   */
+  async getOrderTracking(orderId: string) {
+    return this.request<OrderTracking>(`/orders/${encodeURIComponent(orderId)}/tracking`);
   }
 
   /**

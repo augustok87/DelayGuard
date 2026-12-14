@@ -195,6 +195,30 @@ describe("mapOrderRow", () => {
     expect(mapOrderRow({ ...wireOrder, fulfillment_status: "partial" })?.status).toBe("processing");
   });
 
+  // v1.104: carrier tracking decides "delivered"; Shopify only says fulfilled.
+  it("puts an order whose parcel the carrier delivered under delivered", () => {
+    expect(mapOrderRow({ ...wireOrder, tracking_status: "DELIVERED" })?.status).toBe("delivered");
+  });
+
+  it("keeps a fulfilled order in transit under shipped", () => {
+    expect(mapOrderRow({ ...wireOrder, tracking_status: "IN_TRANSIT" })?.status).toBe("shipped");
+  });
+
+  it("maps the tracking number, carrier, link and status", () => {
+    expect(mapOrderRow({
+      ...wireOrder,
+      tracking_status: "IN_TRANSIT",
+      tracking_number: "6707730024",
+      carrier_code: "DHL Express",
+      tracking_url: "https://dhl.example/t",
+    })).toMatchObject({
+      trackingNumber: "6707730024",
+      carrierCode: "DHL Express",
+      trackingUrl: "https://dhl.example/t",
+      trackingStatus: "IN_TRANSIT",
+    });
+  });
+
   it("passes a delivered fulfillment through", () => {
     expect(mapOrderRow({ ...wireOrder, fulfillment_status: "delivered" })?.status).toBe("delivered");
   });

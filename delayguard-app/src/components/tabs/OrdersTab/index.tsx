@@ -3,20 +3,32 @@ import { Timer, Truck, CheckCircle2, Package } from 'lucide-react';
 import { Card } from '../../ui/Card';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import { OrderCard } from './OrderCard';
+import { OrderDetailsModal } from './OrderDetailsModal';
 import { Order } from '../../../types';
 import styles from './OrdersTab.module.css';
 
 interface OrdersTabProps {
   orders: Order[];
   loading: boolean;
-  onOrderAction: (orderId: string, action: 'track' | 'view') => void;
 }
 
 type OrderStatus = 'processing' | 'shipped' | 'delivered';
 
-export function OrdersTab({ orders, loading, onOrderAction }: OrdersTabProps) {
+export function OrdersTab({ orders, loading }: OrdersTabProps) {
   // Phase C: Order filtering state (default to 'shipped' - most important for merchants)
   const [activeTab, setActiveTab] = useState<OrderStatus>('shipped');
+  const [detailsOrderId, setDetailsOrderId] = useState<string | null>(null);
+
+  // v1.104: View opens the carrier tracking panel; Track opens the carrier's
+  // own page, or the panel when the carrier gave no link.
+  const handleOrderAction = (orderId: string, action: 'track' | 'view') => {
+    const trackingUrl = orders.find(order => order.id === orderId)?.trackingUrl;
+    if (action === 'track' && trackingUrl) {
+      window.open(trackingUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    setDetailsOrderId(orderId);
+  };
 
   // Calculate counts for all statuses
   const processingOrders = orders.filter(order => order.status === 'processing');
@@ -121,7 +133,7 @@ export function OrdersTab({ orders, loading, onOrderAction }: OrdersTabProps) {
             <OrderCard
               key={order.id}
               order={order}
-              onAction={onOrderAction}
+              onAction={handleOrderAction}
               variant={activeTab}
             />
           ))}
@@ -133,6 +145,7 @@ export function OrdersTab({ orders, loading, onOrderAction }: OrdersTabProps) {
           <p>{emptyState.subtitle}</p>
         </div>
       )}
+      <OrderDetailsModal orderId={detailsOrderId} onClose={() => setDetailsOrderId(null)} />
     </div>
   );
 }
