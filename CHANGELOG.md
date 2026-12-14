@@ -2,12 +2,22 @@
 *Complete historical record of all features, improvements, and bug fixes*
 
 **Purpose**: Archive of all development milestones and version details
-**Last Updated**: December 14, 2026 (v1.112 — FedEx parcels are tracked again)
+**Last Updated**: December 14, 2026 (v1.113 — an outside alarm if Vercel Cron stops)
 **For recent versions only**: See [CLAUDE.md](CLAUDE.md#recent-version-history)
 
 ---
 
 ## VERSION HISTORY
+
+### v1.113 (2026-12-14): An outside alarm if Vercel Cron stops
+
+The hourly sweep watchdog (v1.99) emails support when a sweep stalls, but it runs on the same Vercel Cron as the sweeps, so it cannot notice the scheduler itself stopping. That is the failure that went unnoticed for three weeks in November, when GitHub's scheduler stopped.
+
+- **Ping**: after each watchdog run, the route pings `HEALTHCHECK_PING_URL` (healthchecks.io): the plain URL when every sweep is fresh, `<url>/fail` when one is stale. No ping when the watchdog itself throws, so the outside check goes late and alerts. 5-second timeout; a failed ping is logged and never fails the run. Unset = no ping.
+- **Tests**: `healthcheck-ping.test.ts` (6) and three new cases in `cron-heartbeat-routes.test.ts`. RED first: 7 of 9 new cases failed against an empty stub (the other two assert that nothing happens).
+- **Setup**: a healthchecks.io check with a 1-hour period and 30-minute grace, its ping URL set as `HEALTHCHECK_PING_URL` in Vercel Production.
+
+---
 
 ### v1.112 (2026-12-14): FedEx parcels are tracked again
 
