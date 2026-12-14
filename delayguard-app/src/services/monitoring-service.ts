@@ -49,18 +49,10 @@ export interface SystemMetrics {
       keyspace: number;
     };
   };
+  // Only what the process measures. Request counts and response times are
+  // not reported: on serverless no single process sees all requests (v1.109).
   application: {
     uptime: number;
-    requests: {
-      total: number;
-      errors: number;
-      successRate: number;
-    };
-    responseTime: {
-      average: number;
-      p95: number;
-      p99: number;
-    };
   };
 }
 
@@ -146,9 +138,6 @@ export class MonitoringService {
     // Redis metrics
     const redisStats = await this.getRedisStats();
 
-    // Application metrics
-    const appStats = await this.getApplicationStats();
-
     const metrics: SystemMetrics = {
       timestamp,
       cpu: {
@@ -172,8 +161,6 @@ export class MonitoringService {
       },
       application: {
         uptime,
-        requests: appStats.requests,
-        responseTime: appStats.responseTime,
       },
     };
 
@@ -481,26 +468,6 @@ export class MonitoringService {
         operations: { commands: 0, keyspace: 0 },
       };
     }
-  }
-
-  private async getApplicationStats(): Promise<{
-    requests: { total: number; errors: number; successRate: number };
-    responseTime: { average: number; p95: number; p99: number };
-  }> {
-    // This would typically come from your application metrics
-    // For now, return mock data
-    return {
-      requests: {
-        total: 1000,
-        errors: 10,
-        successRate: 99,
-      },
-      responseTime: {
-        average: 45,
-        p95: 120,
-        p99: 200,
-      },
-    };
   }
 
   private async getAlertRules(): Promise<AlertRule[]> {
