@@ -197,13 +197,15 @@ export class CarrierService implements ICarrierService {
     trackingDetails: EasyPostTrackingDetail[] | undefined,
   ): CarrierTrackingEvent[] {
     return (trackingDetails ?? []).map((detail) => {
-      const city = detail.tracking_location?.city;
+      // Carriers often send a city with no state (DHL abroad); join only
+      // the parts that exist so the panel never shows "city, null".
+      const place = [detail.tracking_location?.city, detail.tracking_location?.state]
+        .filter((part): part is string => Boolean(part))
+        .join(", ");
       return {
         timestamp: detail.datetime,
         status: this.mapStatus(detail.status, detail.status_detail),
-        location: city
-          ? `${city}, ${detail.tracking_location?.state}`
-          : undefined,
+        location: place || undefined,
         description: detail.message || detail.description || "",
       };
     });
