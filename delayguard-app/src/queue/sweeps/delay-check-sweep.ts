@@ -130,21 +130,26 @@ export async function processDelayCheckSweep(): Promise<DelayCheckSweepStats> {
         f.carrier_code
       FROM orders o
       JOIN shops s ON s.id = o.shop_id
-      LEFT JOIN LATERAL (
-        SELECT tracking_number, carrier_code
-        FROM fulfillments
-        WHERE order_id = o.id AND tracking_number IS NOT NULL
-        ORDER BY id DESC
-        LIMIT 1
-      ) f ON TRUE
+      -- The latest fulfillment that carries tracking. A grouped join, not
+      -- LATERAL, so the real-SQL tests can run it (v1.106).
+      LEFT JOIN (
+        SELECT order_id, MAX(id) AS fulfillment_id
+          FROM fulfillments
+         WHERE tracking_number IS NOT NULL
+         GROUP BY order_id
+      ) lf ON lf.order_id = o.id
+      LEFT JOIN fulfillments f ON f.id = lf.fulfillment_id
+      -- Orders alerted in the last 7 days are skipped; an order still late
+      -- after that is re-alerted (an anti-join, same result as NOT EXISTS).
+      LEFT JOIN (
+        SELECT DISTINCT order_id
+          FROM delay_alerts
+         WHERE created_at > NOW() - INTERVAL '7 days'
+      ) recent ON recent.order_id = o.id
       WHERE (o.tracking_status IS NULL OR o.tracking_status <> 'DELIVERED')
         AND s.uninstalled_at IS NULL
         AND o.created_at > NOW() - INTERVAL '30 days'
-        AND NOT EXISTS (
-          SELECT 1 FROM delay_alerts da
-          WHERE da.order_id = o.id
-            AND da.created_at > NOW() - INTERVAL '7 days'
-        )
+        AND recent.order_id IS NULL
         AND o.id > $1
       ORDER BY o.id ASC
       LIMIT $2
