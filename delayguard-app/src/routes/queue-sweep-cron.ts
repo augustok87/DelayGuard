@@ -28,6 +28,7 @@ import {
   recordSweepSuccess,
 } from "../services/sweep-watchdog";
 import { EmailService } from "../services/email-service";
+import { pingHealthcheck } from "../services/healthcheck-ping";
 import { SUPPORT_EMAIL } from "../config/support";
 
 const router = new Router();
@@ -107,15 +108,20 @@ const tokenKeepAliveHandler = sweepHandler(
 router.get("/token-keepalive", requireCronSecret, tokenKeepAliveHandler);
 router.post("/token-keepalive", requireCronSecret, tokenKeepAliveHandler);
 
-const sweepWatchdogHandler = sweepHandler("sweep watchdog", () =>
-  processSweepWatchdog(async(subject, text) => {
+// After the watchdog, ping the outside check (healthchecks.io) so that Vercel
+// Cron itself stopping is noticed too. No ping when the watchdog throws: the
+// outside check then goes late and alerts.
+const sweepWatchdogHandler = sweepHandler("sweep watchdog", async() => {
+  const result = await processSweepWatchdog(async(subject, text) => {
     const apiKey = process.env.SENDGRID_API_KEY;
     if (!apiKey) {
       throw new Error("SENDGRID_API_KEY is required to send the watchdog alert");
     }
     await new EmailService(apiKey).sendPlainEmail(SUPPORT_EMAIL, subject, text);
-  }),
-);
+  });
+  await pingHealthcheck(result.stale.length === 0);
+  return result;
+});
 router.get("/sweep-watchdog", requireCronSecret, sweepWatchdogHandler);
 router.post("/sweep-watchdog", requireCronSecret, sweepWatchdogHandler);
 

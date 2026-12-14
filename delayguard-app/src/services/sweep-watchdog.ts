@@ -8,7 +8,8 @@
  * in an hour — at most once every six hours per sweep.
  *
  * Limit: the watchdog runs on the same Vercel Cron as the sweeps, so it sees a
- * sweep that fails or stops, but not Vercel Cron itself stopping.
+ * sweep that fails or stops, but not Vercel Cron itself stopping. Its route
+ * pings healthchecks.io after each run (healthcheck-ping.ts) to cover that.
  */
 import { query } from "../database/connection";
 
