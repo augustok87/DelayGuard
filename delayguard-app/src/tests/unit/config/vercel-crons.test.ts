@@ -5,6 +5,11 @@
  * main; that silently stopped every delay check from 2026-11-23 to
  * 2026-12-12. Vercel Cron has no such rule. These tests pin the schedule so a
  * later edit to vercel.json cannot drop a sweep without failing CI.
+ *
+ * v1.110: every 30 minutes, all four in one short burst. Neon's Free plan
+ * gives 100 compute hours a month and suspends the database after 5 idle
+ * minutes; sweeps every few minutes kept it awake around the clock (about
+ * 180 hours a month). One burst per half hour lets it sleep in between.
  */
 import * as fs from "fs";
 import * as path from "path";
@@ -50,13 +55,10 @@ const SWEEPS = [
 ];
 
 describe("vercel.json crons", () => {
-  it.each(SWEEPS)("schedules %s at least every 10 minutes", name => {
-    const minutes = minutesOf(cronFor(name).schedule);
-    const sorted = [...minutes].sort((a, b) => a - b);
-    const gaps = sorted.map((m, i) =>
-      i === 0 ? m + 60 - sorted[sorted.length - 1] : m - sorted[i - 1],
-    );
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(10);
+  it.each(SWEEPS)("schedules %s every 30 minutes, no more often", name => {
+    const minutes = [...minutesOf(cronFor(name).schedule)].sort((a, b) => a - b);
+    expect(minutes).toHaveLength(2);
+    expect(minutes[1] - minutes[0]).toBe(30);
   });
 
   it("runs each sweep after the one it depends on, within the same window", () => {
@@ -67,8 +69,19 @@ describe("vercel.json crons", () => {
     expect(new Set(first).size).toBe(first.length);
   });
 
-  it("runs the sweep watchdog every hour, after the sweeps' first window", () => {
-    expect(cronFor("sweep-watchdog").schedule).toBe("30 * * * *");
+  it("starts all four sweeps within 4 minutes, so the database can sleep between bursts", () => {
+    const first = SWEEPS.map(name => minutesOf(cronFor(name).schedule)[0]);
+    expect(Math.max(...first) - Math.min(...first)).toBeLessThanOrEqual(4);
+  });
+
+  it("runs the sweep watchdog hourly, inside the burst and after the last sweep", () => {
+    // Inside the burst so it never wakes the database on its own. With a
+    // one-hour stale limit it then alerts after two missed runs, not one.
+    const [watchdogMinute] = minutesOf(cronFor("sweep-watchdog").schedule);
+    expect(minutesOf(cronFor("sweep-watchdog").schedule)).toHaveLength(1);
+    const first = SWEEPS.map(name => minutesOf(cronFor(name).schedule)[0]);
+    expect(watchdogMinute).toBeGreaterThan(Math.max(...first));
+    expect(watchdogMinute - Math.min(...first)).toBeLessThanOrEqual(4);
   });
 
   it("keeps the daily token keep-alive", () => {

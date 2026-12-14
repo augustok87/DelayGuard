@@ -1127,13 +1127,13 @@ Screencast, AI self-review, submit. Gated on R2 (needs a working app to film) an
 | **"null" in tracking places (v1.107)** | ✅ Code live (new events are clean). ⚠️ The cleanup of the 10 saved rows runs in `runMigrations`, and **production does not run migrations on deploy**: run `npx vercel env run -e production -- npm run migrate:vercel` from `delayguard-app/`, then `SELECT location, count(*) FROM tracking_events GROUP BY 1` should show no ", null" |
 | **Placeholders (v1.108)** | ✅ Removed: MinimalApp, EnhancedDashboard mock data, ErrorBoundary.enhanced, `useOrderActions` (fake CSV), `/monitoring/metrics/history` (404 live) |
 | **Monitoring (v1.109)** | ✅ `/monitoring/metrics`, `/status`, `/alerts`, `/performance`, `/diagnostics` return 401 live without `Bearer $CRON_SECRET`; invented request numbers removed |
-| **Neon compute** | 🔴 **Free plan: 100 compute hours/month per project.** Since Vercel Cron started (2026-12-13 ~18:00 UTC) the compute never sleeps: sweeps every few minutes beat Neon's 5-minute suspend. ≈0.25 CU × 24 h ≈ 6 CU-h/day ≈ 186/month. 3.27 used since Nov. 30; the limit is reached around Dec. 29–30 and then about day 17 of each month, when Neon stops the database. Fix: Neon Launch (≈ $20/month at $0.106/CU-h) or fewer, clustered sweeps so the compute sleeps |
+| **Neon compute** | ✅ Decided 2026-12-14 (Joonie): stay on Neon Free (100 compute hours/month) and run the sweeps every 30 minutes in one burst (v1.110) so the database sleeps between runs, about 60 hours a month [I]. Check the Neon project page's Usage after a few days: compute should grow by about 2 hours a day, not 6. Before more than a few active merchants, re-check: notification dispatch caps at 25 alerts per run (1,200 a day) |
 | **Upstash / SendGrid quotas** | [?] Upstash needs Joonie's sign-in; the SendGrid account is not under augustok87@gmail.com and the key is `mail.send` only. 10 emails sent in total so far |
 | **`SHIPENGINE_API_KEY`** | ⚠️ Still set in Vercel (Development, Preview, Production); no code reads it. Removal is a human step |
 
 **Next, in order:**
 
-1. Neon decision (above) — before ~Dec. 29.
+1. Confirm Neon compute is growing ~2 hours/day after v1.110 (Neon project → Usage).
 2. Run `migrate:vercel` once; confirm no ", null" rows; check #1003's panel.
 3. Make deploys run migrations (`npm run deploy` does not), so a fix that ships a data change is not half-deployed again. `.claude/rules/deploy.md` still names the nonexistent `db:migrate:vercel`.
 4. Prove the carrier-delay rule in production with a real in-transit tracking number on a Pro dev order.
